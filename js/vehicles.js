@@ -1,0 +1,693 @@
+/* Vroom Vroom Explorer - vehicles: geometry (for touch targets) and drawing */
+(function () {
+  'use strict';
+  const OUT = '#2b2b38';
+  const GLASS = '#bfe6ff';
+
+  // ---------- Geometry ----------
+  // Returns positions in local space: origin = ground under vehicle centre, facing right, y negative = up.
+  G.vehGeo = function (vid, sizeIdx) {
+    const mul = G.SIZES[sizeIdx || 0].mul;
+    let g;
+    switch (vid) {
+      case 'car': {
+        const R = 20 * mul, ay = -R;
+        g = { R, wheels: [{ x: -52, r: R }, { x: 54, r: R }], back: -92, front: 94, top: ay - 76,
+          driver: { x: 6, y: ay - 52 }, seats: [{ x: -26, y: ay - 52 }, { x: -44, y: ay - 50 }],
+          fuel: { x: -66, y: ay - 26 }, light: { x: 84, y: ay - 22 }, body: { x0: -86, x1: 88, y0: ay - 36, y1: ay + 6 } };
+        break;
+      }
+      case 'jeep': {
+        const R = 23 * mul, ay = -R;
+        g = { R, wheels: [{ x: -56, r: R }, { x: 58, r: R }], back: -104, front: 96, top: ay - 84,
+          driver: { x: 4, y: ay - 56 }, seats: [{ x: -26, y: ay - 56 }, { x: -52, y: ay - 56 }, { x: -76, y: ay - 56 }],
+          fuel: { x: -74, y: ay - 26 }, light: { x: 88, y: ay - 26 }, body: { x0: -92, x1: 92, y0: ay - 40, y1: ay + 8 } };
+        break;
+      }
+      case 'tractor': {
+        const Rr = 34 * mul, Rf = 19 * mul;
+        const ch = -Rr - 8;
+        g = { R: Rr, Rf, wheels: [{ x: -30, r: Rr }, { x: 64, r: Rf }], trailerWheel: { x: -168, r: 16 * mul }, back: -226, front: 96, top: ch - 104,
+          ch, driver: { x: -22, y: ch - 60 }, seats: [{ x: -196, y: -16 * mul * 2 - 52 }, { x: -168, y: -16 * mul * 2 - 52 }, { x: -140, y: -16 * mul * 2 - 52 }],
+          fuel: { x: 30, y: ch - 14 }, light: { x: 90, y: ch - 16 }, body: { x0: -60, x1: 90, y0: ch - 30, y1: ch + 10 } };
+        break;
+      }
+      case 'dirtbike': {
+        const R = 21 * mul, ay = -R;
+        g = { R, wheels: [{ x: -44, r: R }, { x: 46, r: R }], back: -66, front: 70, top: ay - 100,
+          hip: { x: -8, y: ay - 44 }, driver: { x: 0, y: ay - 90 }, seats: [{ x: -34, y: ay - 42 }],
+          fuel: { x: 6, y: ay - 46 }, light: { x: 52, y: ay - 52 }, body: { x0: -40, x1: 40, y0: ay - 50, y1: ay - 10 } };
+        break;
+      }
+      case 'roadbike': {
+        const R = 19 * mul, ay = -R;
+        g = { R, wheels: [{ x: -46, r: R }, { x: 48, r: R }], back: -70, front: 74, top: ay - 92,
+          hip: { x: -10, y: ay - 36 }, driver: { x: -2, y: ay - 82 }, seats: [{ x: -36, y: ay - 34 }],
+          fuel: { x: 6, y: ay - 44 }, light: { x: 60, y: ay - 36 }, body: { x0: -44, x1: 60, y0: ay - 46, y1: ay - 6 } };
+        break;
+      }
+      case 'quad': {
+        const R = 20 * mul, ay = -R;
+        g = { R, wheels: [{ x: -42, r: R }, { x: 44, r: R }], back: -72, front: 74, top: ay - 96,
+          hip: { x: -6, y: ay - 38 }, driver: { x: 2, y: ay - 84 }, seats: [{ x: -30, y: ay - 36 }],
+          fuel: { x: 12, y: ay - 40 }, light: { x: 66, y: ay - 26 }, body: { x0: -66, x1: 68, y0: ay - 36, y1: ay - 4 } };
+        break;
+      }
+      case 'atv': {
+        const R = 23 * mul, ay = -R;
+        g = { R, wheels: [{ x: -56, r: R }, { x: 58, r: R }], back: -94, front: 96, top: ay - 96,
+          driver: { x: 8, y: ay - 58 }, seats: [{ x: -20, y: ay - 58 }],
+          fuel: { x: -66, y: ay - 26 }, light: { x: 86, y: ay - 26 }, body: { x0: -88, x1: 90, y0: ay - 36, y1: ay + 4 } };
+        break;
+      }
+      case 'monster': {
+        const R = 36 * mul, ay = -R, by = ay - 30;
+        g = { R, wheels: [{ x: -62, r: R }, { x: 64, r: R }], back: -112, front: 112, top: by - 80, by,
+          driver: { x: 18, y: by - 52 }, seats: [{ x: -8, y: by - 52 }],
+          fuel: { x: -80, y: by - 22 }, light: { x: 100, y: by - 20 }, body: { x0: -106, x1: 106, y0: by - 38, y1: by + 6 } };
+        break;
+      }
+      case 'raft': {
+        g = { R: 22, wheels: [], back: -96, front: 96, top: -98,
+          driver: { x: 18, y: -56 }, seats: [{ x: -18, y: -56 }, { x: -50, y: -56 }],
+          fuel: { x: -70, y: -14 }, light: { x: 82, y: -18 }, body: { x0: -92, x1: 92, y0: -26, y1: 4 } };
+        break;
+      }
+      case 'rowboat': {
+        g = { R: 22, wheels: [], back: -96, front: 102, top: -90,
+          driver: { x: 10, y: -58 }, seats: [{ x: -26, y: -56 }, { x: -56, y: -56 }],
+          fuel: { x: -70, y: -18 }, light: { x: 92, y: -30 }, body: { x0: -92, x1: 98, y0: -38, y1: 4 } };
+        break;
+      }
+      case 'canoe': {
+        g = { R: 22, wheels: [], back: -106, front: 108, top: -88,
+          driver: { x: 16, y: -56 }, seats: [{ x: -24, y: -56 }, { x: -58, y: -56 }],
+          fuel: { x: -74, y: -18 }, light: { x: 96, y: -34 }, body: { x0: -102, x1: 104, y0: -36, y1: 4 } };
+        break;
+      }
+      case 'kayak': {
+        g = { R: 22, wheels: [], back: -98, front: 102, top: -86,
+          driver: { x: 4, y: -54 }, seats: [{ x: -34, y: -54 }],
+          fuel: { x: -64, y: -16 }, light: { x: 90, y: -20 }, body: { x0: -94, x1: 98, y0: -28, y1: 4 } };
+        break;
+      }
+      case 'jetski': {
+        g = { R: 22, wheels: [], back: -84, front: 92, top: -104,
+          hip: { x: -12, y: -40 }, driver: { x: -4, y: -86 }, seats: [{ x: -38, y: -38 }],
+          fuel: { x: 14, y: -38 }, light: { x: 76, y: -30 }, body: { x0: -80, x1: 88, y0: -42, y1: 4 } };
+        break;
+      }
+      case 'speedboat': {
+        g = { R: 24, wheels: [], back: -110, front: 112, top: -92,
+          driver: { x: 14, y: -58 }, seats: [{ x: -20, y: -58 }, { x: -52, y: -58 }],
+          fuel: { x: -82, y: -28 }, light: { x: 100, y: -32 }, body: { x0: -102, x1: 108, y0: -42, y1: 4 } };
+        break;
+      }
+      case 'submarine': {
+        g = { R: 26, wheels: [], back: -116, front: 108, top: -118,
+          driver: { x: 34, y: -52 }, seats: [{ x: -6, y: -52 }, { x: -42, y: -52 }],
+          fuel: { x: -78, y: -48 }, light: { x: 102, y: -44 }, body: { x0: -106, x1: 104, y0: -82, y1: -4 } };
+        break;
+      }
+    }
+    const EYES = {
+      car: [62, -24, 11], jeep: [68, -30, 11], tractor: [62, 0, 10], dirtbike: [38, -58, 7],
+      roadbike: [42, -32, 8], quad: [44, -28, 8], atv: [68, -18, 9], monster: [80, 0, 12],
+      raft: [76, -14, 9], rowboat: [76, -24, 10], canoe: [80, -22, 9], kayak: [72, -14, 8],
+      jetski: [64, -24, 9], speedboat: [82, -26, 10], submarine: [84, -56, 11]
+    };
+    const e = EYES[vid];
+    const waterOrSub = G.VEHICLES[vid].kind !== 'land';
+    g.eye = { x: e[0], y: vid === 'tractor' ? g.ch - 18 : vid === 'monster' ? g.by - 22 : waterOrSub ? e[1] : -g.R + e[1], r: e[2] };
+    g.vid = vid;
+    g.kind = G.VEHICLES[vid].kind;
+    g.helmet = G.VEHICLES[vid].helmet;
+    g.lifejacket = !!G.VEHICLES[vid].lifejacket;
+    return g;
+  };
+
+  // Mud spots for dirty vehicles (local coords inside the body box)
+  G.makeDirtSpots = function (geo, n) {
+    const b = geo.body, out = [];
+    for (let i = 0; i < n; i++) {
+      out.push({ x: G.rnd(b.x0 + 8, b.x1 - 8), y: G.rnd(b.y0 + 4, b.y1 - 2), r: G.rnd(7, 15), a: 1, seed: Math.random() * 1000 });
+    }
+    return out;
+  };
+
+  // ---------- Occupants ----------
+  function headInWindow(ctx, x, y, r, look, belt, helmet, lifejacket) {
+    // shoulders
+    G.fillRR(ctx, x - r * 1.2, y + r * 0.8, r * 2.4, r * 2, r * 0.6, look.shirt, OUT, 2);
+    if (lifejacket) {
+      G.Art.lifejacketOn(ctx, x, y + r * 1.75, (r / 13) * 0.88);
+    } else if (belt) { // seat belt strap across the chest
+      G.line(ctx, x + r * 0.9, y + r * 0.85, x - r * 0.7, y + r * 2.6, '#3a3a3a', r * 0.32);
+      G.fillRR(ctx, x - r * 0.4, y + r * 1.75, r * 0.5, r * 0.36, 2, '#c5ccd6');
+    }
+    G.Art.kidHead(ctx, x, y, r, look, { helmet: helmet });
+  }
+
+  function drawWheels(ctx, g, st) {
+    g.wheels.forEach((w, i) => {
+      const flat = st.flat && i === g.wheels.length - 1;
+      const wy = flat ? -w.r * 0.78 : -w.r;
+      G.Art.wheel(ctx, w.x, wy, w.r, st.tyre, st.wheelA * (g.R / w.r), { flat });
+    });
+  }
+
+  function drawDirt(ctx, st) {
+    if (!st.dirtSpots) return;
+    for (const d of st.dirtSpots) {
+      if (d.a <= 0.02) continue;
+      ctx.globalAlpha = d.a;
+      G.circ(ctx, d.x, d.y, d.r, '#6b4120');
+      G.circ(ctx, d.x + d.r * 0.7, d.y - d.r * 0.4, d.r * 0.45, '#6b4120');
+      G.circ(ctx, d.x - d.r * 0.6, d.y + d.r * 0.5, d.r * 0.35, '#7a4a22');
+      ctx.globalAlpha = 1;
+    }
+  }
+
+  function headlight(ctx, x, y, on) {
+    G.ell(ctx, x, y, 7, 9, on ? '#fff9b0' : '#ffe98a', OUT, 2);
+    if (on) G.circ(ctx, x, y, 16, 'rgba(255,245,170,0.45)');
+  }
+
+  // ---------- Vehicle drawing ----------
+  const DRAW = {};
+
+  DRAW.car = function (ctx, g, st) {
+    const c = st.color, dk = G.shade(c, -0.25), ay = -g.R;
+    // cabin
+    ctx.beginPath();
+    ctx.moveTo(-64, ay - 32); ctx.lineTo(-52, ay - 70); ctx.quadraticCurveTo(-48, ay - 77, -38, ay - 77);
+    ctx.lineTo(16, ay - 77); ctx.quadraticCurveTo(24, ay - 77, 30, ay - 70); ctx.lineTo(54, ay - 32); ctx.closePath();
+    ctx.fillStyle = c; ctx.fill(); ctx.strokeStyle = G.EDGE; ctx.lineWidth = 3; ctx.stroke();
+    // windows
+    const rearWin = () => { ctx.beginPath(); ctx.moveTo(-54, ay - 36); ctx.lineTo(-45, ay - 68); ctx.lineTo(-12, ay - 68); ctx.lineTo(-12, ay - 36); ctx.closePath(); };
+    const frontWin = () => { ctx.beginPath(); ctx.moveTo(-5, ay - 36); ctx.lineTo(-5, ay - 68); ctx.lineTo(20, ay - 68); ctx.lineTo(42, ay - 36); ctx.closePath(); };
+    rearWin(); ctx.fillStyle = GLASS; ctx.fill(); frontWin(); ctx.fill();
+    // occupants (clipped to the windows)
+    ctx.save(); ctx.beginPath();
+    ctx.moveTo(-54, ay - 36); ctx.lineTo(-45, ay - 68); ctx.lineTo(-12, ay - 68); ctx.lineTo(-12, ay - 36); ctx.closePath();
+    ctx.moveTo(-5, ay - 36); ctx.lineTo(-5, ay - 68); ctx.lineTo(20, ay - 68); ctx.lineTo(42, ay - 36); ctx.closePath();
+    ctx.clip();
+    (st.passengers || []).slice(0, 2).forEach((p, i) => { const s = g.seats[i]; headInWindow(ctx, s.x, s.y, i === 0 ? 12 : 10.5, p.look, p.belt, false); });
+    if (st.driverVisible !== false) headInWindow(ctx, g.driver.x, g.driver.y, 12.5, st.look, st.belt, false);
+    ctx.restore();
+    rearWin(); ctx.strokeStyle = G.EDGE; ctx.lineWidth = 2.5; ctx.stroke(); frontWin(); ctx.stroke();
+    G.line(ctx, -40, ay - 64, -30, ay - 64, 'rgba(255,255,255,0.7)', 3);
+    // lower body
+    G.fillRR(ctx, -86, ay - 36, 174, 42, 16, c, OUT, 3);
+    G.fillRR(ctx, -80, ay - 33, 160, 8, 4, 'rgba(255,255,255,0.25)');
+    // wheel arches
+    g.wheels.forEach((w) => { ctx.beginPath(); ctx.arc(w.x, ay, w.r + 5, Math.PI, 0); ctx.closePath(); ctx.fillStyle = '#3a3a44'; ctx.fill(); });
+    // door + handle
+    G.line(ctx, -8, ay - 34, -8, ay + 2, dk, 2.5);
+    G.fillRR(ctx, 2, ay - 26, 12, 4, 2, dk);
+    // lights, bumpers, exhaust, fuel cap, mirror
+    headlight(ctx, 82, ay - 22, st.lights);
+    G.fillRR(ctx, -88, ay - 28, 8, 12, 3, '#e8343f', OUT, 2);
+    G.fillRR(ctx, 74, ay - 4, 20, 9, 4, '#9aa3ae', OUT, 2);
+    G.fillRR(ctx, -94, ay - 4, 20, 9, 4, '#9aa3ae', OUT, 2);
+    G.fillRR(ctx, -100, ay + 2, 12, 5, 2, '#777', OUT, 1.5);
+    G.circ(ctx, g.fuel.x, g.fuel.y, 5, dk, OUT, 1.5);
+    G.fillRR(ctx, 36, ay - 44, 10, 8, 3, dk, OUT, 2);
+    drawDirt(ctx, st);
+    drawWheels(ctx, g, st);
+  };
+
+  DRAW.jeep = function (ctx, g, st) {
+    const c = st.color, dk = G.shade(c, -0.25), ay = -g.R;
+    // roll bar (behind people)
+    ctx.lineCap = 'round';
+    G.line(ctx, -84, ay - 40, -78, ay - 86, OUT, 9); G.line(ctx, -84, ay - 40, -78, ay - 86, '#555', 5);
+    G.line(ctx, -78, ay - 86, -36, ay - 86, OUT, 9); G.line(ctx, -78, ay - 86, -36, ay - 86, '#555', 5);
+    G.line(ctx, -36, ay - 86, -30, ay - 40, OUT, 9); G.line(ctx, -36, ay - 86, -30, ay - 40, '#555', 5);
+    // spare tyre on the back
+    G.fillRR(ctx, -108, ay - 52, 14, 46, 6, '#26262e', OUT, 2);
+    // occupants
+    (st.passengers || []).slice(0, 3).forEach((p, i) => { const s = g.seats[i]; headInWindow(ctx, s.x, s.y, 12, p.look, p.belt, false); });
+    if (st.driverVisible !== false) headInWindow(ctx, g.driver.x, g.driver.y, 13, st.look, st.belt, false);
+    // windscreen
+    ctx.beginPath(); ctx.moveTo(32, ay - 40); ctx.lineTo(22, ay - 82); ctx.lineTo(30, ay - 82); ctx.lineTo(42, ay - 40); ctx.closePath();
+    ctx.fillStyle = 'rgba(191,230,255,0.8)'; ctx.fill(); ctx.strokeStyle = G.EDGE; ctx.lineWidth = 3; ctx.stroke();
+    // body
+    G.fillRR(ctx, -96, ay - 42, 190, 48, 8, c, OUT, 3);
+    G.fillRR(ctx, 40, ay - 52, 54, 14, 6, c, OUT, 3);
+    G.fillRR(ctx, -90, ay - 38, 176, 7, 3, 'rgba(255,255,255,0.25)');
+    g.wheels.forEach((w) => { ctx.beginPath(); ctx.arc(w.x, ay, w.r + 6, Math.PI, 0); ctx.closePath(); ctx.fillStyle = '#3a3a44'; ctx.fill(); });
+    // grille, light, step
+    for (let i = 0; i < 3; i++) G.fillRR(ctx, 86, ay - 40 + i * 9, 8, 5, 2, dk);
+    headlight(ctx, 88, ay - 46, st.lights);
+    G.fillRR(ctx, -98, ay - 32, 7, 12, 2, '#e8343f', OUT, 2);
+    G.fillRR(ctx, -20, ay + 2, 50, 7, 3, '#555', OUT, 2);
+    G.circ(ctx, g.fuel.x, g.fuel.y, 5, dk, OUT, 1.5);
+    G.line(ctx, -2, ay - 40, -2, ay + 2, dk, 2.5);
+    drawDirt(ctx, st);
+    drawWheels(ctx, g, st);
+  };
+
+  DRAW.tractor = function (ctx, g, st) {
+    const c = st.color, dk = G.shade(c, -0.25), ch = g.ch;
+    const tw = g.trailerWheel;
+    // trailer
+    const ty = -tw.r * 2 - 6;
+    G.line(ctx, -112, ty + 8, -60, ch + 6, OUT, 6);
+    (st.passengers || []).slice(0, 3).forEach((p, i) => {
+      const s = g.seats[i];
+      G.fillRR(ctx, s.x - 12, s.y + 10, 24, 26, 7, p.look.shirt, OUT, 2);
+      G.Art.kidHead(ctx, s.x, s.y, 12, p.look, {});
+    });
+    G.fillRR(ctx, -222, ty - 34, 112, 36, 5, '#c0392b', OUT, 3);
+    for (let i = 0; i < 4; i++) G.line(ctx, -212 + i * 30, ty - 30, -212 + i * 30, ty - 2, '#962d22', 3);
+    G.fillRR(ctx, -226, ty - 38, 120, 8, 3, '#d35400', OUT, 2);
+    G.Art.wheel(ctx, tw.x, -tw.r, tw.r, st.tyre, st.wheelA * (g.R / tw.r));
+    // cab
+    G.fillRR(ctx, -60, ch - 104, 72, 10, 4, dk, OUT, 3);
+    G.line(ctx, -54, ch - 96, -54, ch - 10, OUT, 7); G.line(ctx, 6, ch - 96, 6, ch - 10, OUT, 7);
+    G.line(ctx, -54, ch - 96, -54, ch - 10, dk, 4); G.line(ctx, 6, ch - 96, 6, ch - 10, dk, 4);
+    G.fillRR(ctx, -50, ch - 94, 52, 50, 4, 'rgba(191,230,255,0.75)');
+    ctx.save(); G.rr(ctx, -50, ch - 94, 52, 84, 4); ctx.clip();
+    if (st.driverVisible !== false) headInWindow(ctx, g.driver.x, g.driver.y, 13, st.look, st.belt, false);
+    ctx.restore();
+    // hood / engine
+    G.fillRR(ctx, 0, ch - 32, 90, 34, 10, c, OUT, 3);
+    for (let i = 0; i < 4; i++) G.line(ctx, 64 + i * 6, ch - 26, 64 + i * 6, ch - 6, dk, 2.5);
+    G.fillRR(ctx, 50, ch - 66, 9, 36, 3, '#555', OUT, 2);
+    G.fillRR(ctx, 47, ch - 70, 15, 7, 2, '#444', OUT, 2);
+    headlight(ctx, 90, ch - 16, st.lights);
+    G.fillRR(ctx, -62, ch - 14, 70, 24, 6, c, OUT, 3);
+    G.circ(ctx, g.fuel.x, g.fuel.y, 5, dk, OUT, 1.5);
+    drawDirt(ctx, st);
+    drawWheels(ctx, g, st);
+    // rear mudguard
+    const rw = g.wheels[0];
+    ctx.beginPath(); ctx.arc(rw.x, -rw.r, rw.r + 7, Math.PI * 1.05, Math.PI * 1.95); ctx.strokeStyle = G.EDGE; ctx.lineWidth = 12; ctx.stroke();
+    ctx.strokeStyle = c; ctx.lineWidth = 7; ctx.stroke();
+  };
+
+  function bikeRider(ctx, g, st, hand, foot) {
+    const hip = g.hip;
+    // passenger behind the rider
+    (st.passengers || []).slice(0, 1).forEach((p) => {
+      ctx.save(); ctx.translate(g.seats[0].x, g.seats[0].y);
+      G.Art.rider(ctx, p.look, { helmet: p.helmet ? '#2fb34a' : null, handX: 14, handY: -24, footX: 10, footY: 22 });
+      ctx.restore();
+    });
+    if (st.driverVisible !== false) {
+      ctx.save(); ctx.translate(hip.x, hip.y);
+      G.Art.rider(ctx, st.look, { helmet: st.helmet ? st.helmetColor : null, handX: hand.x - hip.x, handY: hand.y - hip.y, footX: foot.x - hip.x, footY: foot.y - hip.y });
+      ctx.restore();
+    }
+  }
+
+  DRAW.dirtbike = function (ctx, g, st) {
+    const c = st.color, ay = -g.R;
+    const rw = g.wheels[0], fw = g.wheels[1];
+    // frame & swingarm
+    G.line(ctx, rw.x, ay, 0, ay - 14, OUT, 7); G.line(ctx, rw.x, ay, 0, ay - 14, '#666', 4);
+    G.line(ctx, fw.x, ay, 30, ay - 58, OUT, 8); G.line(ctx, fw.x, ay, 30, ay - 58, '#bbb', 5);
+    // engine
+    G.fillRR(ctx, -14, ay - 30, 30, 24, 5, '#5b6370', OUT, 2.5);
+    G.circ(ctx, 0, ay - 16, 6, '#8a939f');
+    // exhaust
+    G.line(ctx, 10, ay - 12, -40, ay - 38, OUT, 7); G.line(ctx, 10, ay - 12, -40, ay - 38, '#9aa3ae', 4);
+    // seat + tank + side panel
+    G.fillRR(ctx, -46, ay - 50, 50, 10, 5, '#2b2b38');
+    ctx.beginPath(); ctx.moveTo(-4, ay - 48); ctx.lineTo(28, ay - 52); ctx.lineTo(22, ay - 34); ctx.lineTo(-6, ay - 32); ctx.closePath();
+    ctx.fillStyle = c; ctx.fill(); ctx.strokeStyle = G.EDGE; ctx.lineWidth = 2.5; ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(-46, ay - 42); ctx.lineTo(-8, ay - 40); ctx.lineTo(-14, ay - 24); ctx.lineTo(-40, ay - 30); ctx.closePath();
+    ctx.fillStyle = c; ctx.fill(); ctx.stroke();
+    G.fillRR(ctx, -36, ay - 40, 18, 12, 3, '#fff', OUT, 1.5);
+    G.txt(ctx, '1', -27, ay - 34, 11, '#222');
+    // fenders
+    ctx.beginPath(); ctx.moveTo(-50, ay - 44); ctx.quadraticCurveTo(-70, ay - 46, -76, ay - 34); ctx.strokeStyle = c; ctx.lineWidth = 6; ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(30, ay - 36); ctx.quadraticCurveTo(52, ay - 44, 66, ay - 34); ctx.strokeStyle = G.EDGE; ctx.lineWidth = 9; ctx.stroke(); ctx.strokeStyle = c; ctx.lineWidth = 6; ctx.stroke();
+    // number board & light
+    G.fillRR(ctx, 30, ay - 66, 16, 18, 5, c, OUT, 2);
+    headlight(ctx, 50, ay - 54, st.lights);
+    // handlebars
+    G.line(ctx, 30, ay - 58, 24, ay - 66, OUT, 5);
+    drawWheels(ctx, g, st);
+    bikeRider(ctx, g, st, { x: 24, y: ay - 64 }, { x: 4, y: ay - 18 });
+    drawDirt(ctx, st);
+  };
+
+  DRAW.roadbike = function (ctx, g, st) {
+    const c = st.color, ay = -g.R;
+    const rw = g.wheels[0], fw = g.wheels[1];
+    G.line(ctx, rw.x, ay, 0, ay - 10, OUT, 7); G.line(ctx, rw.x, ay, 0, ay - 10, '#666', 4);
+    G.line(ctx, fw.x, ay, 34, ay - 46, OUT, 8); G.line(ctx, fw.x, ay, 34, ay - 46, '#bbb', 5);
+    G.fillRR(ctx, -16, ay - 26, 34, 22, 5, '#5b6370', OUT, 2.5);
+    G.line(ctx, 6, ay - 6, -54, ay - 14, OUT, 7); G.line(ctx, 6, ay - 6, -54, ay - 14, '#c9ced6', 4);
+    // tail + seat
+    ctx.beginPath(); ctx.moveTo(-60, ay - 46); ctx.lineTo(-10, ay - 40); ctx.lineTo(-14, ay - 26); ctx.lineTo(-48, ay - 32); ctx.closePath();
+    ctx.fillStyle = c; ctx.fill(); ctx.strokeStyle = G.EDGE; ctx.lineWidth = 2.5; ctx.stroke();
+    G.fillRR(ctx, -40, ay - 46, 34, 8, 4, '#2b2b38');
+    // tank + fairing
+    ctx.beginPath(); ctx.moveTo(-8, ay - 40); ctx.quadraticCurveTo(10, ay - 56, 30, ay - 48); ctx.lineTo(62, ay - 40);
+    ctx.quadraticCurveTo(66, ay - 26, 52, ay - 18); ctx.lineTo(20, ay - 14); ctx.lineTo(-4, ay - 26); ctx.closePath();
+    ctx.fillStyle = c; ctx.fill(); ctx.stroke();
+    G.line(ctx, 10, ay - 30, 50, ay - 26, 'rgba(255,255,255,0.6)', 4);
+    ctx.beginPath(); ctx.moveTo(34, ay - 50); ctx.lineTo(48, ay - 64); ctx.lineTo(54, ay - 46); ctx.closePath(); ctx.fillStyle = 'rgba(191,230,255,0.85)'; ctx.fill(); ctx.strokeStyle = G.EDGE; ctx.lineWidth = 2; ctx.stroke();
+    headlight(ctx, 60, ay - 36, st.lights);
+    G.fillRR(ctx, -66, ay - 44, 7, 7, 2, '#e8343f');
+    ctx.beginPath(); ctx.arc(fw.x, ay, fw.r + 5, Math.PI * 1.1, Math.PI * 1.7); ctx.strokeStyle = c; ctx.lineWidth = 6; ctx.stroke();
+    drawWheels(ctx, g, st);
+    bikeRider(ctx, g, st, { x: 30, y: ay - 52 }, { x: 0, y: ay - 14 });
+    drawDirt(ctx, st);
+  };
+
+  DRAW.quad = function (ctx, g, st) {
+    const c = st.color, ay = -g.R;
+    G.fillRR(ctx, -50, ay - 18, 100, 18, 6, '#4a4f58', OUT, 2.5);
+    drawWheels(ctx, g, st);
+    // fenders
+    g.wheels.forEach((w) => {
+      ctx.beginPath(); ctx.moveTo(w.x - w.r - 12, ay - 4); ctx.quadraticCurveTo(w.x - w.r, ay - w.r - 20, w.x, ay - w.r - 18); ctx.quadraticCurveTo(w.x + w.r, ay - w.r - 20, w.x + w.r + 12, ay - 4);
+      ctx.lineTo(w.x + w.r + 4, ay - 4); ctx.quadraticCurveTo(w.x, ay - w.r - 8, w.x - w.r - 4, ay - 4); ctx.closePath();
+      ctx.fillStyle = c; ctx.fill(); ctx.strokeStyle = G.EDGE; ctx.lineWidth = 2.5; ctx.stroke();
+    });
+    // body + seat
+    G.fillRR(ctx, -34, ay - 34, 70, 22, 8, c, OUT, 2.5);
+    G.fillRR(ctx, -40, ay - 40, 46, 10, 5, '#2b2b38');
+    // racks
+    G.line(ctx, -72, ay - 30, -50, ay - 30, OUT, 4); G.line(ctx, 52, ay - 30, 72, ay - 30, OUT, 4);
+    headlight(ctx, 66, ay - 22, st.lights);
+    G.line(ctx, 24, ay - 34, 30, ay - 56, OUT, 5);
+    G.line(ctx, 30, ay - 56, 22, ay - 58, OUT, 5);
+    bikeRider(ctx, g, st, { x: 24, y: ay - 58 }, { x: 4, y: ay - 14 });
+    drawDirt(ctx, st);
+  };
+
+  DRAW.atv = function (ctx, g, st) {
+    const c = st.color, ay = -g.R;
+    // occupants (seat) behind the cage
+    G.fillRR(ctx, -34, ay - 70, 16, 40, 5, '#2b2b38');
+    (st.passengers || []).slice(0, 1).forEach((p) => headInWindow(ctx, g.seats[0].x, g.seats[0].y, 12, p.look, false, p.helmet ? '#2fb34a' : null));
+    if (st.driverVisible !== false) headInWindow(ctx, g.driver.x, g.driver.y, 13, st.look, false, st.helmet ? st.helmetColor : null);
+    // body
+    ctx.beginPath(); ctx.moveTo(-90, ay - 34); ctx.lineTo(-40, ay - 36); ctx.lineTo(30, ay - 32); ctx.lineTo(90, ay - 22); ctx.lineTo(92, ay); ctx.lineTo(-90, ay + 2); ctx.closePath();
+    ctx.fillStyle = c; ctx.fill(); ctx.strokeStyle = G.EDGE; ctx.lineWidth = 3; ctx.stroke();
+    g.wheels.forEach((w) => { ctx.beginPath(); ctx.arc(w.x, ay, w.r + 5, Math.PI, 0); ctx.closePath(); ctx.fillStyle = '#3a3a44'; ctx.fill(); });
+    // roll cage
+    const cage = [[-46, ay - 34, -40, ay - 92], [-40, ay - 92, 26, ay - 92], [26, ay - 92, 52, ay - 30], [-40, ay - 92, -82, ay - 34]];
+    cage.forEach((l) => { G.line(ctx, l[0], l[1], l[2], l[3], OUT, 8); G.line(ctx, l[0], l[1], l[2], l[3], '#3a3d45', 5); });
+    G.fillRR(ctx, -88, ay - 46, 30, 12, 3, '#555', OUT, 2);
+    headlight(ctx, 86, ay - 18, st.lights);
+    G.circ(ctx, g.fuel.x, g.fuel.y, 5, G.shade(c, -0.25), OUT, 1.5);
+    drawDirt(ctx, st);
+    drawWheels(ctx, g, st);
+  };
+
+  DRAW.monster = function (ctx, g, st) {
+    const c = st.color, dk = G.shade(c, -0.25), ay = -g.R, by = g.by;
+    // suspension
+    g.wheels.forEach((w) => {
+      for (let i = 0; i < 4; i++) G.line(ctx, w.x - 8, ay - 4 - i * 7, w.x + 8, ay - 8 - i * 7, '#e63946', 4);
+      G.line(ctx, w.x, ay, w.x, by + 4, OUT, 4);
+    });
+    G.fillRR(ctx, -90, ay - 10, 180, 12, 4, '#444', OUT, 2);
+    // cab
+    ctx.beginPath(); ctx.moveTo(-30, by - 34); ctx.lineTo(-22, by - 76); ctx.lineTo(36, by - 76); ctx.lineTo(58, by - 34); ctx.closePath();
+    ctx.fillStyle = c; ctx.fill(); ctx.strokeStyle = G.EDGE; ctx.lineWidth = 3; ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(-22, by - 38); ctx.lineTo(-16, by - 70); ctx.lineTo(32, by - 70); ctx.lineTo(50, by - 38); ctx.closePath(); ctx.fillStyle = GLASS; ctx.fill();
+    ctx.save(); ctx.clip();
+    (st.passengers || []).slice(0, 1).forEach((p) => headInWindow(ctx, g.seats[0].x, g.seats[0].y, 12, p.look, p.belt, false));
+    if (st.driverVisible !== false) headInWindow(ctx, g.driver.x, g.driver.y, 13, st.look, st.belt, false);
+    ctx.restore();
+    ctx.strokeStyle = G.EDGE; ctx.lineWidth = 2.5; ctx.stroke();
+    // body
+    G.fillRR(ctx, -108, by - 38, 216, 44, 10, c, OUT, 3);
+    // flames!
+    ctx.beginPath(); ctx.moveTo(30, by - 10);
+    for (let i = 0; i < 5; i++) { ctx.quadraticCurveTo(10 - i * 22, by - 34, -2 - i * 22, by - 18); ctx.quadraticCurveTo(-8 - i * 22, by - 6, -14 - i * 22, by - 10); }
+    ctx.lineTo(30, by - 4); ctx.closePath(); ctx.fillStyle = '#ffb627'; ctx.fill();
+    G.fillRR(ctx, -100, by - 34, 196, 6, 3, 'rgba(255,255,255,0.3)');
+    headlight(ctx, 102, by - 22, st.lights);
+    G.fillRR(ctx, -110, by - 30, 7, 12, 2, '#e8343f', OUT, 2);
+    G.circ(ctx, g.fuel.x, g.fuel.y, 5, dk, OUT, 1.5);
+    drawDirt(ctx, st);
+    drawWheels(ctx, g, st);
+  };
+
+  // ---------- Watercraft & Submarine ----------
+  function boatOccupants(ctx, g, st, maxSeats) {
+    (st.passengers || []).slice(0, maxSeats).forEach((p, i) => {
+      const s = g.seats[i];
+      headInWindow(ctx, s.x, s.y, 12, p.look, false, false, !!(p.helmet || st.helmet));
+    });
+    if (st.driverVisible !== false) {
+      headInWindow(ctx, g.driver.x, g.driver.y, 13, st.look, false, false, !!st.helmet);
+    }
+  }
+
+  DRAW.raft = function (ctx, g, st) {
+    const c = st.color;
+    // mast & sail flag behind people
+    G.fillRR(ctx, -64, -104, 7, 92, 3, '#8a5a2b');
+    G.poly(ctx, [-57, -102, -6, -84, -57, -66], c);
+    boatOccupants(ctx, g, st, 2);
+    // wooden logs lashed together
+    for (let i = 0; i < 5; i++) {
+      const lx = -86 + i * 38;
+      G.fillRR(ctx, lx, -22, 40, 22, 10, i % 2 ? '#a96e38' : '#b97c44', OUT, 2);
+    }
+    G.fillRR(ctx, -92, -16, 184, 14, 7, '#c88a48', OUT, 2);
+    // rope lashings
+    for (const rx of [-60, 0, 58]) G.fillRR(ctx, rx - 4, -23, 8, 23, 3, '#e6cf9c');
+    headlight(ctx, 84, -16, st.lights);
+  };
+
+  DRAW.rowboat = function (ctx, g, st) {
+    const c = st.color, dk = G.shade(c, -0.22);
+    boatOccupants(ctx, g, st, 2);
+    // clinker hull
+    ctx.beginPath();
+    ctx.moveTo(-94, -36); ctx.lineTo(100, -40); ctx.quadraticCurveTo(88, 2, 62, 4);
+    ctx.lineTo(-72, 4); ctx.quadraticCurveTo(-92, 0, -94, -36); ctx.closePath();
+    ctx.fillStyle = c; ctx.fill();
+    G.line(ctx, -84, -22, 86, -24, dk, 3);
+    G.line(ctx, -78, -10, 74, -11, dk, 3);
+    G.fillRR(ctx, -96, -40, 198, 7, 3.5, '#c88a48');
+    // animated rowing oar
+    const oarA = Math.sin(st.wheelA * 0.9) * 0.48;
+    ctx.save(); ctx.translate(4, -36); ctx.rotate(oarA);
+    G.circ(ctx, 0, 0, 5, '#8d96a3');
+    G.line(ctx, -6, -12, 14, 34, '#b5763a', 5);
+    G.fillRR(ctx, 9, 26, 11, 20, 4, '#d99b52');
+    ctx.restore();
+    headlight(ctx, 92, -30, st.lights);
+  };
+
+  DRAW.canoe = function (ctx, g, st) {
+    const c = st.color;
+    boatOccupants(ctx, g, st, 2);
+    // upturned canoe ends
+    ctx.beginPath();
+    ctx.moveTo(-106, -48); ctx.quadraticCurveTo(-94, -34, -68, -32);
+    ctx.lineTo(68, -32); ctx.quadraticCurveTo(96, -34, 108, -50);
+    ctx.quadraticCurveTo(102, 2, 66, 4); ctx.lineTo(-66, 4);
+    ctx.quadraticCurveTo(-100, 2, -106, -48); ctx.closePath();
+    ctx.fillStyle = c; ctx.fill();
+    // decorative stripe & diamonds
+    G.line(ctx, -86, -18, 88, -18, '#ffd23f', 5);
+    G.fillRR(ctx, -92, -35, 184, 5, 2.5, '#b5763a');
+    // animated single-blade paddle
+    const padA = Math.sin(st.wheelA * 1.1) * 0.42;
+    ctx.save(); ctx.translate(22, -36); ctx.rotate(padA);
+    G.line(ctx, -6, -20, 12, 32, '#b5763a', 5);
+    G.ell(ctx, 14, 36, 7, 14, '#e09f52', null, 0, -0.32);
+    ctx.restore();
+    headlight(ctx, 96, -32, st.lights);
+  };
+
+  DRAW.kayak = function (ctx, g, st) {
+    const c = st.color, dk = G.shade(c, -0.2);
+    boatOccupants(ctx, g, st, 1);
+    // sleek kayak deck
+    ctx.beginPath();
+    ctx.moveTo(-100, -14); ctx.quadraticCurveTo(-50, -32, 0, -30);
+    ctx.quadraticCurveTo(56, -30, 104, -14);
+    ctx.quadraticCurveTo(64, 4, 0, 4); ctx.quadraticCurveTo(-64, 4, -100, -14);
+    ctx.closePath(); ctx.fillStyle = c; ctx.fill();
+    G.ell(ctx, 2, -26, 26, 6, '#34373e');
+    G.line(ctx, -78, -12, 82, -12, dk, 3);
+    // double-ended kayak paddle!
+    const ka = Math.sin(st.wheelA * 1.2) * 0.52;
+    ctx.save(); ctx.translate(10, -36); ctx.rotate(ka);
+    G.line(ctx, -38, 0, 38, 0, '#4a4f58', 4.5);
+    G.ell(ctx, -42, 0, 11, 6, '#ffd23f');
+    G.ell(ctx, 42, 0, 11, 6, '#ffd23f');
+    ctx.restore();
+    headlight(ctx, 90, -16, st.lights);
+  };
+
+  DRAW.jetski = function (ctx, g, st) {
+    const c = st.color, dk = G.shade(c, -0.22);
+    // passenger & rider with lifejacket + helmet
+    (st.passengers || []).slice(0, 1).forEach((p) => {
+      ctx.save(); ctx.translate(g.seats[0].x, g.seats[0].y);
+      G.Art.rider(ctx, p.look, { helmet: p.helmet ? '#2fb34a' : null, lifejacket: !!(p.helmet || st.helmet), handX: 14, handY: -24, footX: 10, footY: 22 });
+      ctx.restore();
+    });
+    if (st.driverVisible !== false) {
+      ctx.save(); ctx.translate(g.hip.x, g.hip.y);
+      G.Art.rider(ctx, st.look, { helmet: st.helmet ? st.helmetColor : null, lifejacket: !!st.helmet, handX: 36, handY: -18, footX: 12, footY: 22 });
+      ctx.restore();
+    }
+    // hull & cowling
+    ctx.beginPath();
+    ctx.moveTo(-84, -14); ctx.lineTo(-56, -34); ctx.lineTo(14, -36);
+    ctx.lineTo(42, -52); ctx.lineTo(92, -22); ctx.quadraticCurveTo(78, 4, 46, 4);
+    ctx.lineTo(-74, 4); ctx.closePath();
+    ctx.fillStyle = c; ctx.fill();
+    G.fillRR(ctx, -50, -40, 48, 10, 5, '#2b2b38'); // seat
+    G.poly(ctx, [-74, -6, 78, -6, 66, 4, -74, 4], '#f4f6f9');
+    G.line(ctx, -54, -20, 62, -20, dk, 4);
+    // handlebars
+    G.line(ctx, 30, -48, 22, -62, '#34373e', 6);
+    G.circ(ctx, 22, -62, 5, '#e63946');
+    // jet nozzle at rear
+    G.fillRR(ctx, -90, -10, 12, 10, 3, '#5b6370');
+    headlight(ctx, 80, -24, st.lights);
+  };
+
+  DRAW.speedboat = function (ctx, g, st) {
+    const c = st.color, dk = G.shade(c, -0.22);
+    // outboard motor at stern + spinning propeller
+    G.fillRR(ctx, -116, -46, 22, 28, 6, '#34373e');
+    G.fillRR(ctx, -110, -20, 10, 26, 3, '#5b6370');
+    const propH = 4 + Math.abs(Math.sin(st.wheelA * 3)) * 10;
+    G.ell(ctx, -115, 2, 4, propH, '#ffd23f');
+    boatOccupants(ctx, g, st, 2);
+    // raked windshield
+    ctx.beginPath(); ctx.moveTo(24, -40); ctx.lineTo(44, -68); ctx.lineTo(54, -68); ctx.lineTo(44, -40); ctx.closePath();
+    ctx.fillStyle = 'rgba(191,230,255,0.88)'; ctx.fill();
+    // sleek hull
+    ctx.beginPath();
+    ctx.moveTo(-100, -40); ctx.lineTo(114, -42); ctx.quadraticCurveTo(96, 4, 58, 4);
+    ctx.lineTo(-90, 4); ctx.quadraticCurveTo(-102, -4, -100, -40); ctx.closePath();
+    ctx.fillStyle = c; ctx.fill();
+    G.poly(ctx, [-92, -12, 92, -14, 72, 2, -88, 2], '#ffffff');
+    G.line(ctx, -94, -26, 98, -28, dk, 4);
+    headlight(ctx, 102, -32, st.lights);
+  };
+
+  DRAW.submarine = function (ctx, g, st) {
+    const c = st.color, dk = G.shade(c, -0.22);
+    // tail fins & spinning brass propeller
+    G.poly(ctx, [-108, -44, -88, -68, -76, -44], dk);
+    G.poly(ctx, [-108, -44, -88, -20, -76, -44], dk);
+    G.fillRR(ctx, -116, -49, 12, 10, 3, '#7d8590');
+    const blade = 5 + Math.abs(Math.sin(st.wheelA * 3.5)) * 15;
+    G.ell(ctx, -120, -44, 5, blade, '#ffcf2e');
+    // conning tower & periscope
+    G.fillRR(ctx, -20, -124, 9, 32, 4, dk);
+    G.fillRR(ctx, -20, -126, 22, 9, 4, dk);
+    G.circ(ctx, 2, -121.5, 4.5, GLASS);
+    G.fillRR(ctx, -38, -100, 62, 26, 12, c);
+    // main capsule body
+    G.fillRR(ctx, -102, -82, 206, 76, 38, c);
+    G.fillRR(ctx, -84, -76, 166, 10, 5, 'rgba(255,255,255,0.28)');
+    // side portholes & front glass dome with driver & friends inside!
+    const ports = [g.driver, g.seats[0], g.seats[1]];
+    ports.forEach((pt, idx) => {
+      const pr = idx === 0 ? 22 : 17;
+      const py = -44;
+      G.circ(ctx, pt.x, py, pr + 3, dk);
+      G.circ(ctx, pt.x, py, pr, GLASS);
+      ctx.save(); ctx.beginPath(); ctx.arc(pt.x, py, pr - 1, 0, Math.PI * 2); ctx.clip();
+      if (idx === 0 && st.driverVisible !== false) {
+        headInWindow(ctx, pt.x, py - 2, 12, st.look, false, false, false);
+      } else if (idx > 0 && st.passengers && st.passengers[idx - 1]) {
+        headInWindow(ctx, pt.x, py - 2, 10.5, st.passengers[idx - 1].look, false, false, false);
+      }
+      ctx.restore();
+      G.ell(ctx, pt.x - pr * 0.35, py - pr * 0.35, pr * 0.25, pr * 0.14, 'rgba(255,255,255,0.65)', null, 0, -0.5);
+    });
+    // underwater searchlight on the nose
+    headlight(ctx, 102, -44, st.lights);
+  };
+
+  // st: {color, tyre, size, wheelA, look, helmet, helmetColor, belt, passengers, lights, dirtSpots, flat, bounce, driverVisible, facing, tilt, airZ}
+  G.drawVehicle = function (ctx, vid, x, y, st, scale) {
+    const g = st.geo || G.vehGeo(vid, st.size || 0);
+    const sc = scale || 1;
+    const face = (st.facing == null ? 1 : st.facing) * (st.flipScale == null ? 1 : st.flipScale);
+    const airZ = st.airZ || 0;
+    ctx.save();
+    ctx.translate(x, y);
+    if (sc !== 1 || face !== 1) ctx.scale(sc * face, sc);
+    if (g.kind !== 'sub') {
+      const shScale = Math.max(0.45, 1 - airZ / 260);
+      G.shadow(ctx, 0, 2, (g.front - g.back) * 0.5 * shScale, 9 * shScale, 0.24 * shScale);
+    }
+    if (airZ) ctx.translate(0, -airZ);
+    if (st.bounce) ctx.translate(0, st.bounce);
+    if (st.tilt) ctx.rotate(st.tilt);
+    DRAW[vid](ctx, g, st);
+    if (g.eye) G.Art.vehEye(ctx, g.eye.x, g.eye.y, g.eye.r, st.color === '#ff6fae' || st.color === '#8e44ad');
+    ctx.restore();
+    return g;
+  };
+
+  // Labelled parts for the garage "tap the parts" learning game
+  G.vehicleParts = function (vid, g) {
+    const ay = -g.R;
+    const wheels = g.wheels.map((w) => ({ name: 'Wheel', x: w.x, y: -w.r, r: w.r + 4 }));
+    const common = [{ name: 'Headlight', x: g.light.x, y: g.light.y, r: 16 }];
+    switch (vid) {
+      case 'car': return wheels.concat(common, [
+        { name: 'Window', x: 8, y: ay - 56, r: 18 }, { name: 'Door', x: 10, y: ay - 16, r: 18 },
+        { name: 'Bonnet. The engine is under here!', x: 66, y: ay - 30, r: 16 }, { name: 'Exhaust pipe', x: -96, y: ay + 4, r: 12 },
+        { name: 'Boot', x: -74, y: ay - 26, r: 14 }, { name: 'Mirror', x: 41, y: ay - 40, r: 10 }, { name: 'Roof', x: -16, y: ay - 76, r: 14 }]);
+      case 'jeep': return wheels.concat(common, [
+        { name: 'Spare wheel', x: -101, y: ay - 30, r: 16 }, { name: 'Roll bar. It keeps you safe!', x: -58, y: ay - 86, r: 16 },
+        { name: 'Windscreen', x: 30, y: ay - 62, r: 12 }, { name: 'Bonnet. The engine is under here!', x: 66, y: ay - 46, r: 14 }, { name: 'Door', x: -2, y: ay - 18, r: 18 }]);
+      case 'tractor': return wheels.concat(common, [
+        { name: 'Trailer', x: -170, y: -16 * G.SIZES[0].mul * 2 - 24, r: 26 }, { name: 'Exhaust pipe', x: 55, y: g.ch - 56, r: 14 },
+        { name: 'Cab', x: -24, y: g.ch - 70, r: 22 }, { name: 'Engine', x: 40, y: g.ch - 14, r: 18 }]);
+      case 'dirtbike': case 'roadbike': return wheels.concat(common, [
+        { name: 'Handlebars', x: 26, y: ay - 60, r: 12 }, { name: 'Seat', x: -26, y: ay - 46, r: 12 },
+        { name: 'Engine', x: 0, y: ay - 18, r: 14 }, { name: 'Exhaust pipe', x: -36, y: ay - 26, r: 12 }, { name: 'Fuel tank', x: 14, y: ay - 44, r: 12 }]);
+      case 'quad': return wheels.concat(common, [
+        { name: 'Handlebars', x: 28, y: ay - 56, r: 12 }, { name: 'Seat', x: -18, y: ay - 38, r: 14 }, { name: 'Mudguard', x: g.wheels[1].x, y: ay - g.R - 14, r: 14 }]);
+      case 'atv': return wheels.concat(common, [
+        { name: 'Roll cage. It keeps you safe!', x: -6, y: ay - 92, r: 18 }, { name: 'Seat', x: -26, y: ay - 50, r: 14 }, { name: 'Bonnet', x: 66, y: ay - 22, r: 14 }]);
+      case 'monster': return wheels.concat(common, [
+        { name: 'Giant wheel!', x: 0, y: 0, r: 0 }, { name: 'Springs. They make it bouncy!', x: g.wheels[0].x, y: ay - 16, r: 14 },
+        { name: 'Window', x: 16, y: g.by - 54, r: 18 }, { name: 'Flames! Just for fun!', x: -40, y: g.by - 18, r: 20 }]);
+      case 'raft': return common.concat([
+        { name: 'Wooden logs. Wood floats on water!', x: 0, y: -12, r: 26 },
+        { name: 'Rope. It ties the logs together!', x: -60, y: -12, r: 16 },
+        { name: 'Flag! It blows in the wind!', x: -34, y: -84, r: 22 }]);
+      case 'rowboat': return common.concat([
+        { name: 'Oars! Pull them to row the boat!', x: 10, y: -10, r: 24 },
+        { name: 'Hull. It keeps the water out!', x: -36, y: -20, r: 22 },
+        { name: 'Bow. That is the front of a boat!', x: 82, y: -24, r: 18 }]);
+      case 'canoe': return common.concat([
+        { name: 'Paddle! Dip it in the water to move!', x: 26, y: -8, r: 22 },
+        { name: 'Canoe hull. Long and pointy to glide smoothly!', x: -30, y: -18, r: 24 }]);
+      case 'kayak': return common.concat([
+        { name: 'Double paddle! It has a blade on both ends!', x: 10, y: -36, r: 26 },
+        { name: 'Cockpit. You sit right inside here!', x: 2, y: -26, r: 18 }]);
+      case 'jetski': return common.concat([
+        { name: 'Handlebars! Turn them to steer on the waves!', x: 24, y: -56, r: 16 },
+        { name: 'Water jet! It shoots water out to zoom forward!', x: -84, y: -6, r: 16 },
+        { name: 'Seat', x: -26, y: -36, r: 16 }]);
+      case 'speedboat': return common.concat([
+        { name: 'Outboard engine! It powers the speedboat!', x: -105, y: -32, r: 20 },
+        { name: 'Propeller! It spins fast under the water!', x: -114, y: 0, r: 16 },
+        { name: 'Windscreen! It stops water splashing your face!', x: 40, y: -54, r: 18 }]);
+      case 'submarine': return [
+        { name: 'Searchlight! For seeing deep under the sea!', x: g.light.x, y: g.light.y, r: 18 },
+        { name: 'Periscope! For peeking up above the waves!', x: -12, y: -116, r: 20 },
+        { name: 'Propeller! It spins to push the submarine through the water!', x: -118, y: -44, r: 18 },
+        { name: 'Porthole window! Look, you are inside!', x: 34, y: -44, r: 22 },
+        { name: 'Conning tower', x: -8, y: -90, r: 18 }];
+    }
+    return wheels.concat(common);
+  };
+})();

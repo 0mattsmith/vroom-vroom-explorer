@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#5ec8f2">
+<title>Vroom Vroom Explorer</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon.svg">
+<style>
+  @font-face { font-family: 'Fredoka'; src: url('fonts/Fredoka.ttf') format('truetype'); font-weight: 300 700; font-display: swap; }
+  html, body {
+    margin: 0; padding: 0; width: 100%; height: 100%;
+    overflow: hidden; background: #5ec8f2;
+    touch-action: none; -webkit-user-select: none; user-select: none;
+    -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent;
+    overscroll-behavior: none;
+    font-family: 'Fredoka', system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+  #game { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+
+  .overlay {
+    position: fixed; inset: 0; display: none; background: rgba(25,20,55,0.82);
+    color: #26223b; z-index: 10;
+    touch-action: auto; -webkit-user-select: text; user-select: text; overflow-y: auto;
+    padding: 16px; box-sizing: border-box;
+  }
+  .overlay .card {
+    background: #fff9f0; max-width: 760px; margin: 10px auto 28px; border-radius: 26px; padding: 20px 24px 26px;
+    box-shadow: 0 14px 44px rgba(0,0,0,0.42); border: 4px solid #ffd23f;
+  }
+  .overlay h2 { margin: 0 0 4px; color: #5a3fa0; font-size: 28px; }
+  .overlay h3 { margin: 18px 0 8px; color: #5a3fa0; font-size: 20px; }
+  .overlay p.small { color: #665e7a; margin: 0 0 12px; font-size: 14px; }
+  .overlay label { display: block; font-weight: 600; margin: 8px 0 4px; font-size: 15px; color: #433766; }
+  .overlay input[type=text] {
+    width: 100%; box-sizing: border-box; font-size: 20px; font-family: inherit; font-weight: 600;
+    padding: 9px 14px; border: 3px solid #d5cce8; border-radius: 14px; background: #fff; color: #26223b;
+  }
+  .overlay input[type=text]:focus { outline: none; border-color: #7b5cd6; }
+  .overlay select { font-size: 16px; font-family: inherit; padding: 7px 10px; border-radius: 12px; border: 2px solid #d5cce8; background: #fff; max-width: 100%; }
+  .overlay .row { display: flex; align-items: center; gap: 10px; margin: 9px 0; font-size: 16px; flex-wrap: wrap; }
+  .overlay .row input[type=checkbox] { width: 22px; height: 22px; accent-color: #4cc93f; }
+  .overlay .btns { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 18px; align-items: center; }
+  .overlay button {
+    font-size: 16px; font-family: inherit; font-weight: 600; padding: 10px 18px;
+    border-radius: 14px; border: none; background: #e7e2f3; color: #36295e; cursor: pointer;
+  }
+  .overlay button.primary { background: #4cc93f; color: #fff; font-size: 19px; padding: 12px 26px; box-shadow: 0 4px 0 #2f9e2f; }
+  .overlay button.accent { background: #7b5cd6; color: #fff; }
+  .overlay button.danger { background: #e24b4b; color: #fff; }
+
+  /* Character roster tabs */
+  .roster { display: flex; gap: 8px; overflow-x: auto; padding: 4px 2px 10px; }
+  .roster-btn {
+    flex: 0 0 auto; display: flex; flex-direction: column; align-items: center; gap: 3px;
+    padding: 6px 10px; border-radius: 16px; background: #fff; border: 3px solid #e2dcf0;
+    cursor: pointer; min-width: 78px;
+  }
+  .roster-btn.active { border-color: #ff8c1a; background: #fff2dc; transform: translateY(-2px); }
+  .roster-btn span { font-size: 13px; font-weight: 700; color: #433766; max-width: 82px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+  /* Character Studio editor */
+  .studio {
+    display: grid; grid-template-columns: 140px 1fr; gap: 16px; align-items: start;
+    background: #ffffff; border-radius: 20px; padding: 14px; border: 2px solid #ebe5f7;
+  }
+  @media (max-width: 600px) { .studio { grid-template-columns: 1fr; justify-items: center; } }
+  .studio-preview {
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    background: linear-gradient(180deg, #bdeaff 0%, #9ed66a 78%, #7cc95a 100%);
+    border-radius: 18px; padding: 8px; width: 132px; height: 168px; box-sizing: border-box;
+  }
+  .swatches { display: flex; flex-wrap: wrap; gap: 7px; align-items: center; margin: 4px 0 8px; }
+  .swatch {
+    width: 30px; height: 30px; border-radius: 50%; border: 3px solid rgba(0,0,0,0.14);
+    cursor: pointer; padding: 0; box-sizing: border-box;
+  }
+  .swatch.active { border-color: #26223b; box-shadow: 0 0 0 3px #ffd23f; transform: scale(1.1); }
+  .pills { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 8px; }
+  .pill {
+    font-size: 13px !important; padding: 5px 11px !important; border-radius: 999px !important;
+    background: #f0ecf9 !important; color: #433766 !important; border: 2px solid transparent !important;
+  }
+  .pill.active { background: #7b5cd6 !important; color: #fff !important; }
+
+  #welcome .card { max-width: 560px; text-align: center; margin-top: 24px; }
+  #welcome .studio { text-align: left; margin-top: 12px; }
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+
+<!-- First-time Welcome Name & Character Card -->
+<div id="welcome" class="overlay">
+  <div class="card">
+    <h2>Welcome, Little Driver!</h2>
+    <p class="small">Enter your child's name so the game can say hello and cheer them on! (You can change this and customise friends anytime in Grown-ups' Corner.)</p>
+    <div class="studio">
+      <div class="studio-preview">
+        <canvas id="wPreview" width="120" height="152"></canvas>
+      </div>
+      <div style="width:100%">
+        <label for="wName">Driver's name</label>
+        <input type="text" id="wName" maxlength="16" placeholder="e.g. Mikey" autocomplete="off" autocapitalize="words">
+        <label>Skin &amp; Hair</label>
+        <div class="swatches" id="wSkin"></div>
+        <div class="pills" id="wStyle"></div>
+        <div class="swatches" id="wHair"></div>
+        <label>Clothes colour</label>
+        <div class="swatches" id="wShirt"></div>
+      </div>
+    </div>
+    <div class="btns" style="justify-content:center; margin-top:16px">
+      <button class="primary" id="wGo">Let's Play! &#9654;</button>
+      <button id="wSkip">Skip for now</button>
+    </div>
+  </div>
+</div>
+
+<!-- Grown-ups' Corner (Settings, Friends Appearance & Name Editor, Voice & Updates) -->
+<div id="parent" class="overlay">
+  <div class="card">
+    <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap">
+      <div>
+        <h2>Grown-ups' Corner</h2>
+        <p class="small" style="margin-bottom:4px">Customise your child and their 6 roadside friends — names are spoken aloud in the game!</p>
+      </div>
+      <button class="primary" id="pSave">Save &amp; Close</button>
+    </div>
+
+    <h3>Driver &amp; Friends Customiser</h3>
+    <div class="roster" id="pRoster"></div>
+
+    <div class="studio">
+      <div class="studio-preview">
+        <canvas id="pPreview" width="120" height="152"></canvas>
+      </div>
+      <div style="width:100%">
+        <div style="display:flex; gap:8px; align-items:flex-end">
+          <div style="flex:1">
+            <label id="pCharLabel" for="pCharName">Driver's name</label>
+            <input type="text" id="pCharName" maxlength="16" placeholder="e.g. Mikey" autocomplete="off" autocapitalize="words">
+          </div>
+          <button class="accent" id="pHearName" title="Hear how the voice says this name" style="height:44px">Hear &#128266;</button>
+        </div>
+
+        <label>Skin colour</label>
+        <div class="swatches" id="pSkin"></div>
+
+        <label>Hair style &amp; colour</label>
+        <div class="pills" id="pStyle"></div>
+        <div class="swatches" id="pHair"></div>
+
+        <label>Clothes &amp; glasses</label>
+        <div class="pills" id="pOutfit"></div>
+        <label>Top colour &amp; bottoms colour</label>
+        <div class="swatches" id="pShirt"></div>
+        <div class="swatches" id="pPants"></div>
+      </div>
+    </div>
+
+    <h3>Voice, Sound &amp; Controls</h3>
+    <div class="row"><input type="checkbox" id="pVoice"><label for="pVoice" style="margin:0">Voice (reads words &amp; names out loud)</label></div>
+    <div class="row">
+      <label for="pVoiceSel" style="margin:0">Voice style:</label>
+      <select id="pVoiceSel"><option value="">Automatic (Best Friendly UK Voice)</option></select>
+      <button id="pTestVoice" style="padding:6px 12px; font-size:14px">Test Voice &#128266;</button>
+    </div>
+    <div class="row">
+      <input type="checkbox" id="pMusic"><label for="pMusic" style="margin:0 14px 0 0">Music</label>
+      <input type="checkbox" id="pSfx"><label for="pSfx" style="margin:0">Sound effects</label>
+    </div>
+    <div class="row">
+      <label for="pDrive" style="margin:0">Drive buttons:</label>
+      <select id="pDrive">
+        <option value="hold">Hold to drive</option>
+        <option value="tap">Tap to start / tap to stop</option>
+      </select>
+    </div>
+
+    <h3>Updates &amp; Helpers</h3>
+    <div class="btns" style="margin-top:8px">
+      <button class="accent" id="pUpdate">Check for Game Updates</button>
+      <span id="pUpdateStatus" style="font-size:14px; color:#5a3fa0; font-weight:600"></span>
+    </div>
+    <div class="btns">
+      <button class="primary" id="pSave2">Save &amp; Close</button>
+      <button id="pCoins">+200 coins</button>
+      <button id="pUnlock">Unlock all vehicles</button>
+      <button class="danger" id="pReset">Reset progress</button>
+    </div>
+  </div>
+</div>
+
+<script src="js/core.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/data.js"></script>
+<script src="js/art.js"></script>
+<script src="js/vehicles.js"></script>
+<script src="js/world.js"></script>
+<script src="js/events.js"></script>
+<script src="js/play.js"></script>
+<script src="js/screens.js"></script>
+<script>
+  if (document.fonts && document.fonts.load) document.fonts.load('bold 30px Fredoka').catch(function () {});
+  G.boot();
+  if ('serviceWorker' in navigator && location.protocol.indexOf('http') === 0) {
+    navigator.serviceWorker.register('sw.js').catch(function () {});
+  }
+</script>
+</body>
+</html>

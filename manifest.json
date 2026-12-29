@@ -1,0 +1,13 @@
+{
+  "name": "Vroom Vroom Explorer",
+  "short_name": "Vroom Vroom",
+  "description": "A driving adventure for little ones.",
+  "start_url": "./index.html",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#5ec8f2",
+  "theme_color": "#5ec8f2",
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}

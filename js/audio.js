@@ -1,0 +1,432 @@
+/* Vroom Vroom Explorer - synthesised sound effects, music and speech (no audio files needed) */
+(function () {
+  'use strict';
+  const A = G.audio = {
+    ctx: null, master: null, sfx: null, mus: null, noiseBuf: null,
+    sfxOn: true, musicOn: true, musicPlaying: false, engine: null
+  };
+
+  A.unlock = function () {
+    try {
+      if (!A.ctx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return;
+        A.ctx = new AC();
+        A.master = A.ctx.createGain(); A.master.gain.value = 0.9; A.master.connect(A.ctx.destination);
+        A.sfx = A.ctx.createGain(); A.sfx.connect(A.master);
+        A.mus = A.ctx.createGain(); A.mus.connect(A.master);
+        const len = A.ctx.sampleRate;
+        A.noiseBuf = A.ctx.createBuffer(1, len, A.ctx.sampleRate);
+        const d = A.noiseBuf.getChannelData(0);
+        for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+        A.applySettings();
+      }
+      if (A.ctx.state === 'suspended') A.ctx.resume();
+      if (!A.speechPrimed && window.speechSynthesis) {
+        A.speechPrimed = true;
+        if (!window.speechSynthesis.speaking && !window.speechSynthesis.pending) {
+          const u = new SpeechSynthesisUtterance(' ');
+          A._utts.push(u);
+          const clean = () => { const i = A._utts.indexOf(u); if (i >= 0) A._utts.splice(i, 1); };
+          u.onend = clean; u.onerror = clean;
+          u.volume = 0; window.speechSynthesis.speak(u);
+        }
+      }
+      if (A.musicOn && !A.musicPlaying) A.startMusic();
+      if (A.wantEnginePitch && !A.engine) A.startEngine(A.wantEnginePitch);
+    } catch (e) { /* audio not available */ }
+  };
+
+  A.applySettings = function () {
+    const s = (G.save && G.save.settings) || {};
+    A.sfxOn = s.sfx !== false;
+    A.musicOn = s.music !== false;
+    if (window.AndroidTTS && window.AndroidTTS.setVoice) {
+      try { window.AndroidTTS.setVoice(s.voiceName || ''); } catch (e) { /* ignore */ }
+    }
+    pickVoice();
+    if (!A.ctx) return;
+    A.sfx.gain.value = A.sfxOn ? 0.8 : 0;
+    A.mus.gain.value = A.musicOn ? 0.16 : 0;
+    if (A.musicOn && !A.musicPlaying) A.startMusic();
+  };
+
+  function now() { return A.ctx.currentTime; }
+
+  // Basic oscillator voice with an envelope
+  A.tone = function (freq, dur, o) {
+    if (!A.ctx || !A.sfxOn) return;
+    o = o || {};
+    const t = now() + (o.delay || 0);
+    const osc = A.ctx.createOscillator();
+    const g = A.ctx.createGain();
+    osc.type = o.type || 'sine';
+    osc.frequency.setValueAtTime(freq, t);
+    if (o.slide) osc.frequency.exponentialRampToValueAtTime(Math.max(20, o.slide), t + dur);
+    const vol = o.vol == null ? 0.3 : o.vol;
+    const at = o.attack || 0.005;
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(vol, t + at);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    let node = osc;
+    if (o.vibrato) {
+      const lfo = A.ctx.createOscillator(); const lg = A.ctx.createGain();
+      lfo.frequency.value = o.vibrato; lg.gain.value = o.vibDepth || 20;
+      lfo.connect(lg); lg.connect(osc.frequency); lfo.start(t); lfo.stop(t + dur + 0.05);
+    }
+    if (o.filter) {
+      const f = A.ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = o.filter;
+      node.connect(f); node = f;
+    }
+    node.connect(g); g.connect(o.dest || A.sfx);
+    osc.start(t); osc.stop(t + dur + 0.05);
+  };
+
+  A.noise = function (dur, o) {
+    if (!A.ctx || !A.sfxOn) return;
+    o = o || {};
+    const t = now() + (o.delay || 0);
+    const src = A.ctx.createBufferSource(); src.buffer = A.noiseBuf; src.loop = true;
+    const f = A.ctx.createBiquadFilter(); f.type = o.ftype || 'bandpass';
+    f.frequency.setValueAtTime(o.freq || 1000, t);
+    if (o.slide) f.frequency.exponentialRampToValueAtTime(o.slide, t + dur);
+    f.Q.value = o.q || 1;
+    const g = A.ctx.createGain();
+    const vol = o.vol == null ? 0.3 : o.vol;
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(vol, t + (o.attack || 0.005));
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    src.connect(f); f.connect(g); g.connect(A.sfx);
+    src.start(t, Math.random() * 0.5); src.stop(t + dur + 0.05);
+  };
+
+  // ---- Sound effects ----
+  A.click = () => A.tone(700, 0.06, { type: 'triangle', vol: 0.15 });
+  A.pop = () => { A.tone(420, 0.12, { type: 'sine', vol: 0.45, slide: 1400 }); A.noise(0.08, { freq: 3000, vol: 0.25, q: 0.7 }); };
+  A.coin = (d) => { A.tone(988, 0.08, { type: 'square', vol: 0.08, delay: d || 0 }); A.tone(1319, 0.25, { type: 'square', vol: 0.08, delay: (d || 0) + 0.07 }); };
+  A.bonk = () => { A.tone(220, 0.16, { type: 'sine', vol: 0.4, slide: 70 }); A.noise(0.08, { freq: 600, vol: 0.2, ftype: 'lowpass' }); };
+  A.boing = () => A.tone(180, 0.35, { type: 'sine', vol: 0.3, slide: 520, vibrato: 18, vibDepth: 40 });
+  A.chop = () => { A.noise(0.09, { freq: 1800, vol: 0.45, q: 2 }); A.tone(160, 0.08, { type: 'square', vol: 0.15, slide: 90 }); };
+  A.smash = () => { A.noise(0.45, { freq: 900, vol: 0.5, ftype: 'lowpass', slide: 200 }); A.tone(110, 0.3, { type: 'sine', vol: 0.4, slide: 40 }); };
+  A.timber = () => { A.tone(140, 0.7, { type: 'sawtooth', vol: 0.12, slide: 70, filter: 600 }); A.noise(0.5, { freq: 300, vol: 0.5, ftype: 'lowpass', delay: 0.65 }); A.tone(70, 0.4, { vol: 0.5, slide: 35, delay: 0.65 }); };
+  A.splash = () => { A.noise(0.45, { freq: 1500, vol: 0.35, slide: 400, q: 0.8 }); A.tone(600, 0.15, { vol: 0.1, slide: 200 }); };
+  A.scoop = () => A.noise(0.2, { freq: 2500, vol: 0.25, slide: 900, q: 1.5 });
+  A.baa = () => { A.tone(380, 0.55, { type: 'sawtooth', vol: 0.12, vibrato: 11, vibDepth: 25, filter: 1500, slide: 330 }); };
+  A.moo = () => { A.tone(150, 0.9, { type: 'sawtooth', vol: 0.15, slide: 115, filter: 500, attack: 0.08 }); };
+  A.quack = () => { A.tone(620, 0.09, { type: 'square', vol: 0.09, slide: 420, filter: 1800 }); A.tone(620, 0.09, { type: 'square', vol: 0.09, slide: 420, filter: 1800, delay: 0.13 }); };
+  A.squeak = () => { A.tone(1200, 0.12, { vol: 0.15, slide: 1700 }); };
+  A.cluck = () => { A.tone(800, 0.05, { type: 'square', vol: 0.08 }); A.tone(900, 0.05, { type: 'square', vol: 0.08, delay: 0.08 }); };
+  A.ding = () => { A.tone(1568, 0.5, { vol: 0.25 }); A.tone(2093, 0.4, { vol: 0.12, delay: 0.05 }); };
+  A.boop = () => { A.tone(330, 0.12, { type: 'triangle', vol: 0.25 }); A.tone(247, 0.2, { type: 'triangle', vol: 0.25, delay: 0.12 }); };
+  A.whoosh = () => A.noise(0.35, { freq: 400, slide: 2500, vol: 0.25, q: 1.2 });
+  A.beltClick = () => { A.tone(1800, 0.03, { type: 'square', vol: 0.15 }); A.tone(1200, 0.04, { type: 'square', vol: 0.15, delay: 0.09 }); };
+  A.helmetClick = () => { A.tone(900, 0.05, { type: 'square', vol: 0.12 }); A.tone(1350, 0.08, { type: 'square', vol: 0.12, delay: 0.07 }); };
+  A.wrench = () => { for (let i = 0; i < 10; i++) A.tone(90 + (i % 2) * 20, 0.035, { type: 'square', vol: 0.12, delay: i * 0.045 }); A.tone(500, 0.45, { type: 'sawtooth', vol: 0.05, slide: 900, filter: 2000 }); };
+  A.glug = (d) => A.tone(240, 0.14, { vol: 0.3, slide: 120, delay: d || 0 });
+  A.scrub = () => A.noise(0.08, { freq: 4000, vol: 0.12, ftype: 'highpass' });
+  A.bang = () => { A.noise(0.35, { freq: 700, vol: 0.7, ftype: 'lowpass' }); A.tone(90, 0.25, { vol: 0.5, slide: 40 }); A.noise(0.9, { freq: 3000, vol: 0.12, slide: 800, delay: 0.2 }); };
+  A.spin = () => A.tone(320, 0.35, { type: 'sawtooth', vol: 0.06, vibrato: 30, vibDepth: 60, filter: 900 });
+  A.bubble = () => A.tone(G.rnd(500, 900), 0.08, { vol: 0.12, slide: 1500 });
+  A.choo = () => { A.noise(0.3, { freq: 900, vol: 0.3 }); A.tone(587, 0.5, { type: 'triangle', vol: 0.12, delay: 0.25 }); A.tone(740, 0.5, { type: 'triangle', vol: 0.12, delay: 0.25 }); };
+  A.creak = () => A.tone(200, 0.6, { type: 'sawtooth', vol: 0.08, slide: 330, filter: 700, vibrato: 8 });
+  A.unlockSnd = () => { A.tone(1500, 0.05, { type: 'square', vol: 0.12 }); A.tone(1000, 0.1, { type: 'square', vol: 0.12, delay: 0.06 }); A.ding(); };
+  A.tada = () => { [523, 659, 784, 1047].forEach((f, i) => A.tone(f, i === 3 ? 0.6 : 0.18, { type: 'triangle', vol: 0.25, delay: i * 0.12 })); };
+  A.cheer = () => { A.noise(1.2, { freq: 1200, vol: 0.18, q: 0.5, attack: 0.2 }); A.tada(); };
+  A.snap = () => { A.tone(300, 0.08, { type: 'square', vol: 0.15, slide: 600 }); A.noise(0.05, { freq: 2000, vol: 0.2 }); };
+  A.thump = () => { A.tone(120, 0.12, { vol: 0.35, slide: 60 }); };
+  A.count = (n) => A.tone(440 * Math.pow(2, (n * 2) / 12), 0.2, { type: 'triangle', vol: 0.25 });
+  A.drawSnd = () => A.tone(G.rnd(700, 900), 0.04, { type: 'triangle', vol: 0.04 });
+  A.jumpSnd = () => { A.tone(240, 0.42, { type: 'triangle', vol: 0.28, slide: 780 }); A.noise(0.28, { freq: 700, slide: 2600, vol: 0.16, q: 1.1 }); };
+  A.dolphinSnd = () => { for (let i = 0; i < 3; i++) A.tone(1150 + i * 180, 0.09, { type: 'sine', vol: 0.14, slide: 1850 + i * 160, delay: i * 0.11 }); };
+
+  A.honk = function (kind) {
+    if (kind === 'beep') {
+      A.tone(440, 0.22, { type: 'square', vol: 0.1, filter: 2200 }); A.tone(554, 0.22, { type: 'square', vol: 0.08, filter: 2200 });
+      A.tone(440, 0.3, { type: 'square', vol: 0.1, filter: 2200, delay: 0.28 }); A.tone(554, 0.3, { type: 'square', vol: 0.08, filter: 2200, delay: 0.28 });
+    } else if (kind === 'trumpet') {
+      [392, 523, 659, 784].forEach((f, i) => A.tone(f, i === 3 ? 0.45 : 0.14, { type: 'sawtooth', vol: 0.09, filter: 2500, delay: i * 0.13 }));
+    } else if (kind === 'tune') {
+      [523, 523, 523, 698, 880, 523, 523, 523, 698, 880].forEach((f, i) => A.tone(f, 0.12, { type: 'square', vol: 0.07, filter: 2500, delay: i * 0.12 + (i >= 5 ? 0.2 : 0) }));
+    } else if (kind === 'clown') {
+      A.tone(300, 0.15, { type: 'sawtooth', vol: 0.12, slide: 500, filter: 1500 });
+      A.tone(500, 0.2, { type: 'sawtooth', vol: 0.12, slide: 300, filter: 1500, delay: 0.17 });
+    } else if (kind === 'bike') {
+      A.tone(880, 0.12, { type: 'square', vol: 0.08, filter: 3000 }); A.tone(880, 0.15, { type: 'square', vol: 0.08, filter: 3000, delay: 0.16 });
+    } else {
+      A.tone(330, 0.4, { type: 'sawtooth', vol: 0.1, filter: 1200 }); A.tone(415, 0.4, { type: 'sawtooth', vol: 0.08, filter: 1200 });
+    }
+  };
+
+  // ---- Engine hum (warm, smooth, continuous cruise without beat-frequency pulsing) ----
+  A.startEngine = function (pitch) {
+    A.wantEnginePitch = pitch || 1;
+    if (!A.ctx || A.engine) return;
+    const o1 = A.ctx.createOscillator(), o2 = A.ctx.createOscillator();
+    const g1 = A.ctx.createGain(), g2 = A.ctx.createGain();
+    const f = A.ctx.createBiquadFilter(), g = A.ctx.createGain();
+    // Pure sine fundamental + exact-octave triangle (zero detune -> zero pulsing/beating!)
+    o1.type = 'sine';
+    o2.type = 'triangle';
+    g1.gain.value = 0.75;
+    g2.gain.value = 0.28;
+    f.type = 'lowpass'; f.frequency.value = 220; f.Q.value = 0.7;
+    g.gain.value = 0;
+    o1.connect(g1); g1.connect(f);
+    o2.connect(g2); g2.connect(f);
+    f.connect(g); g.connect(A.sfx);
+    // Soft continuous tyre/wind roll noise layered quietly when moving
+    const nSrc = A.ctx.createBufferSource();
+    nSrc.buffer = A.noiseBuf; nSrc.loop = true;
+    const nf = A.ctx.createBiquadFilter(), ng = A.ctx.createGain();
+    nf.type = 'bandpass'; nf.frequency.value = 320; nf.Q.value = 0.8;
+    ng.gain.value = 0;
+    nSrc.connect(nf); nf.connect(ng); ng.connect(A.sfx);
+    o1.start(); o2.start(); nSrc.start();
+    const pMul = 0.78 + 0.24 * (pitch || 1);
+    A.engine = { o1, o2, f, g, nSrc, nf, ng, pMul, sp: 0 };
+  };
+  A.updateEngine = function (speed01, idle, dt) {
+    const e = A.engine; if (!e) return;
+    const step = Math.min(1, (dt || 0.016) * 4.5);
+    const targetSp = idle ? 0 : speed01;
+    e.sp += (targetSp - e.sp) * step;
+    const sp = e.sp;
+    const t = now();
+    const base = (72 + sp * 44) * e.pMul;
+    e.o1.frequency.setTargetAtTime(base, t, 0.08);
+    e.o2.frequency.setTargetAtTime(base * 2, t, 0.08); // exact 2x harmonic: smooth & beat-free
+    e.f.frequency.setTargetAtTime(210 + sp * 190, t, 0.1);
+    // Quiet and peaceful when parked; warm gentle hum when cruising
+    const humVol = idle || sp < 0.015 ? 0.0 : (0.018 + sp * 0.038);
+    e.g.gain.setTargetAtTime(humVol, t, 0.12);
+    e.nf.frequency.setTargetAtTime(280 + sp * 220, t, 0.12);
+    e.ng.gain.setTargetAtTime(idle || sp < 0.02 ? 0.0 : sp * 0.015, t, 0.12);
+  };
+  A.stopEngine = function () {
+    A.wantEnginePitch = null;
+    const e = A.engine; if (!e) return;
+    try {
+      e.g.gain.setTargetAtTime(0, now(), 0.05);
+      e.ng.gain.setTargetAtTime(0, now(), 0.05);
+      e.o1.stop(now() + 0.25); e.o2.stop(now() + 0.25); e.nSrc.stop(now() + 0.25);
+    } catch (err) { /* ignore */ }
+    A.engine = null;
+  };
+
+  // ---- Background music: a cheerful little loop ----
+  const NOTES = { C4: 262, D4: 294, E4: 330, F4: 349, G4: 392, A4: 440, B4: 494, C5: 523, D5: 587, E5: 659, G5: 784, A3: 220, G3: 196, F3: 175, C3: 131, E3: 165, D3: 147 };
+  const MELODY = ['C5', 'E5', 'G5', 'E5', 'D5', 'C5', 'D5', '-', 'E5', 'D5', 'C5', 'A4', 'G4', 'A4', 'C5', '-',
+    'C5', 'E5', 'G5', 'A4', 'G4', 'E4', 'D4', '-', 'E4', 'G4', 'A4', 'G4', 'D5', 'E5', 'C5', '-'];
+  const BASS = ['C3', 'C3', 'A3', 'A3', 'F3', 'F3', 'G3', 'G3'];
+  A.startMusic = function () {
+    if (!A.ctx || A.musicPlaying) return;
+    A.musicPlaying = true;
+    let step = 0; let nextT = now() + 0.1; const stepDur = 0.24;
+    A.musicTimer = setInterval(() => {
+      if (!A.musicOn) { A.musicPlaying = false; clearInterval(A.musicTimer); return; }
+      while (nextT < now() + 0.3) {
+        const m = MELODY[step % MELODY.length];
+        if (m !== '-') voice(NOTES[m], stepDur * 0.9, nextT, 'triangle', 0.35);
+        if (step % 4 === 0) voice(NOTES[BASS[(step / 4) % BASS.length]], stepDur * 3.5, nextT, 'sine', 0.5);
+        if (step % 2 === 1) noiseHat(nextT);
+        step++; nextT += stepDur;
+      }
+    }, 100);
+  };
+  function voice(freq, dur, t, type, vol) {
+    const o = A.ctx.createOscillator(), g = A.ctx.createGain();
+    o.type = type; o.frequency.value = freq;
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(A.mus); o.start(t); o.stop(t + dur + 0.05);
+  }
+  function noiseHat(t) {
+    const s = A.ctx.createBufferSource(); s.buffer = A.noiseBuf;
+    const f = A.ctx.createBiquadFilter(); f.type = 'highpass'; f.frequency.value = 7000;
+    const g = A.ctx.createGain(); g.gain.setValueAtTime(0.08, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.05);
+    s.connect(f); f.connect(g); g.connect(A.mus); s.start(t, Math.random() * 0.5); s.stop(t + 0.06);
+  }
+  function duck(on) {
+    if (!A.ctx) return;
+    if (A.musicOn) A.mus.gain.setTargetAtTime(on ? 0.045 : 0.16, now(), 0.1);
+    if (A.sfxOn) A.sfx.gain.setTargetAtTime(on ? 0.52 : 0.8, now(), 0.08);
+  }
+
+  // ---- Speech (reads words aloud for pre-readers) ----
+  // Keep strong JS references in A._utts so Chromium/Edge/WebView V8 GC never kills an active utterance mid-sentence
+  A._utts = [];
+  let voiceObj = null, lastText = '', lastTime = 0;
+  let speakingNow = false, nextUp = null, watchdog = null, duckTimer = null;
+
+  function scoreWebVoice(v) {
+    if (!v || !v.lang || v.lang.toLowerCase().indexOf('en') !== 0) return -9999;
+    const n = (v.name || '').toLowerCase();
+    const l = v.lang.toLowerCase();
+    let sc = 0;
+    if (l.indexOf('en-gb') === 0 || l.indexOf('en_gb') === 0) sc += 300;
+    else if (l.indexOf('en-au') === 0 || l.indexOf('en-ie') === 0) sc += 140;
+    else sc += 80;
+    if (n.indexOf('natural') >= 0 || n.indexOf('neural') >= 0 || n.indexOf('online') >= 0) sc += 350;
+    const fem = ['sonia', 'libby', 'maisie', 'hazel', 'serena', 'kate', 'martha', 'stephanie', 'amy', 'emma', 'female', 'susan', 'aria', 'jenny'];
+    const male = ['ryan', 'thomas', 'george', 'daniel', 'arthur', 'brian', 'guy', 'christopher', 'eric', 'male'];
+    if (fem.some((k) => n.indexOf(k) >= 0)) sc += 260;
+    if (male.some((k) => n.indexOf(k) >= 0)) sc -= 220;
+    return sc;
+  }
+
+  function pickVoice() {
+    if (!window.speechSynthesis) return;
+    const vs = window.speechSynthesis.getVoices();
+    if (!vs.length) return;
+    const wanted = G.save && G.save.settings && G.save.settings.voiceName;
+    if (wanted) {
+      const exact = vs.find((v) => v.name === wanted);
+      if (exact) { voiceObj = exact; return; }
+    }
+    let best = null, bestSc = -9999;
+    for (const v of vs) {
+      const sc = scoreWebVoice(v);
+      if (sc > bestSc) { bestSc = sc; best = v; }
+    }
+    voiceObj = best || vs[0] || null;
+  }
+  if (window.speechSynthesis) {
+    pickVoice();
+    window.speechSynthesis.onvoiceschanged = () => {
+      pickVoice();
+      if (G.parentOpen && G.populateVoiceSelect) G.populateVoiceSelect();
+    };
+  }
+
+  A.listVoices = function () {
+    if (window.AndroidTTS && window.AndroidTTS.listVoicesJson) {
+      try {
+        const arr = JSON.parse(window.AndroidTTS.listVoicesJson() || '[]');
+        if (Array.isArray(arr)) return arr;
+      } catch (e) { /* ignore */ }
+    }
+    if (!window.speechSynthesis) return [];
+    const vs = window.speechSynthesis.getVoices() || [];
+    return vs
+      .filter((v) => v.lang && v.lang.toLowerCase().indexOf('en') === 0)
+      .sort((a, b) => scoreWebVoice(b) - scoreWebVoice(a))
+      .map((v) => ({ id: v.name, label: v.name + ' (' + v.lang + ')' }));
+  };
+
+  G.isSpeaking = function () {
+    if (G.save && G.save.settings && G.save.settings.voice === false) return false;
+    if (window.AndroidTTS && window.AndroidTTS.isSpeaking) {
+      try { return !!window.AndroidTTS.isSpeaking(); } catch (e) { return false; }
+    }
+    return !!(speakingNow || nextUp || (window.speechSynthesis && window.speechSynthesis.speaking));
+  };
+
+  G.stopSpeech = function () {
+    nextUp = null;
+    speakingNow = false;
+    if (watchdog) { clearTimeout(watchdog); watchdog = null; }
+    A._utts.length = 0;
+    duck(false);
+    if (window.AndroidTTS && window.AndroidTTS.stop) {
+      try { window.AndroidTTS.stop(); } catch (e) { /* ignore */ }
+    }
+    if (window.speechSynthesis) {
+      try { window.speechSynthesis.cancel(); } catch (e) { /* ignore */ }
+    }
+  };
+
+  document.addEventListener('visibilitychange', () => {
+    if (!A.ctx) return;
+    try {
+      if (document.hidden) { A.ctx.suspend(); G.stopSpeech(); }
+      else A.ctx.resume();
+    } catch (e) { /* ignore */ }
+  });
+
+  function speakWebNow(item) {
+    if (!window.speechSynthesis) return;
+    const ss = window.speechSynthesis;
+    const text = item.text, o = item.o || {};
+    if (!voiceObj) pickVoice();
+    const u = new SpeechSynthesisUtterance(text);
+    // Pin reference globally until onend/onerror so V8 GC during pointer/SFX allocations never cuts off speech
+    A._utts.push(u);
+    if (voiceObj) u.voice = voiceObj;
+    u.lang = (voiceObj && voiceObj.lang) || 'en-GB';
+    const isNeural = voiceObj && /natural|neural|online/i.test(voiceObj.name || '');
+    u.rate = o.rate || (isNeural ? 0.96 : 0.93);
+    u.pitch = o.pitch || (isNeural ? 1.0 : 1.06);
+    u.volume = 1;
+    speakingNow = true;
+    duck(true);
+
+    let finished = false;
+    const finish = () => {
+      if (finished) return;
+      finished = true;
+      const idx = A._utts.indexOf(u);
+      if (idx >= 0) A._utts.splice(idx, 1);
+      if (watchdog) { clearTimeout(watchdog); watchdog = null; }
+      if (nextUp) {
+        const nxt = nextUp;
+        nextUp = null;
+        setTimeout(() => speakWebNow(nxt), 40);
+      } else {
+        speakingNow = false;
+        duck(false);
+      }
+    };
+
+    u.onstart = () => { speakingNow = true; duck(true); };
+    u.onend = finish;
+    u.onerror = finish;
+    // Safety watchdog in case a browser TTS engine ever drops an onend callback
+    watchdog = setTimeout(finish, Math.max(3500, text.length * 120));
+    try {
+      ss.speak(u);
+    } catch (e) {
+      finish();
+    }
+  }
+
+  G.say = function (text, o) {
+    o = o || {};
+    if (!text) return;
+    if (G.save && G.save.settings && G.save.settings.voice === false) return;
+    const prio = o.priority || 1;
+    const t = performance.now();
+    if (text === lastText && t - lastTime < 1500) return;
+    lastText = text; lastTime = t;
+
+    // Android / Kindle Fire app: native TTS bridge handles non-interrupting smart queue too
+    if (window.AndroidTTS && window.AndroidTTS.speak) {
+      try {
+        window.AndroidTTS.speak(text, prio);
+        duck(true);
+        if (duckTimer) clearTimeout(duckTimer);
+        duckTimer = setTimeout(() => duck(false), 500 + text.length * 75);
+      } catch (e) { /* ignore */ }
+      return;
+    }
+
+    if (!window.speechSynthesis) return;
+    const ss = window.speechSynthesis;
+    if (o.interrupt) {
+      nextUp = null;
+      A._utts.length = 0;
+      if (watchdog) { clearTimeout(watchdog); watchdog = null; }
+      try { ss.cancel(); } catch (e) { /* ignore */ }
+      speakingNow = false;
+      setTimeout(() => speakWebNow({ text, o, prio }), 50);
+      return;
+    }
+
+    // If she is currently speaking, let her finish her whole sentence and hold at most 1 next phrase
+    if (speakingNow || ss.speaking) {
+      if (!nextUp || prio >= nextUp.prio) {
+        nextUp = { text, o, prio };
+      }
+      return;
+    }
+    speakWebNow({ text, o, prio });
+  };
+})();
