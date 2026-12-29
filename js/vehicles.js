@@ -420,10 +420,12 @@
     ctx.strokeStyle = G.EDGE; ctx.lineWidth = 2.5; ctx.stroke();
     // body
     G.fillRR(ctx, -108, by - 38, 216, 44, 10, c, OUT, 3);
-    // flames!
-    ctx.beginPath(); ctx.moveTo(30, by - 10);
-    for (let i = 0; i < 5; i++) { ctx.quadraticCurveTo(10 - i * 22, by - 34, -2 - i * 22, by - 18); ctx.quadraticCurveTo(-8 - i * 22, by - 6, -14 - i * 22, by - 10); }
-    ctx.lineTo(30, by - 4); ctx.closePath(); ctx.fillStyle = '#ffb627'; ctx.fill();
+    // flames! (only on plain paint so hero skins stay crisp)
+    if (!st.skin) {
+      ctx.beginPath(); ctx.moveTo(30, by - 10);
+      for (let i = 0; i < 5; i++) { ctx.quadraticCurveTo(10 - i * 22, by - 34, -2 - i * 22, by - 18); ctx.quadraticCurveTo(-8 - i * 22, by - 6, -14 - i * 22, by - 10); }
+      ctx.lineTo(30, by - 4); ctx.closePath(); ctx.fillStyle = '#ffb627'; ctx.fill();
+    }
     G.fillRR(ctx, -100, by - 34, 196, 6, 3, 'rgba(255,255,255,0.3)');
     headlight(ctx, 102, by - 22, st.lights);
     G.fillRR(ctx, -110, by - 30, 7, 12, 2, '#e8343f', OUT, 2);
@@ -591,6 +593,7 @@
     // main capsule body
     G.fillRR(ctx, -102, -82, 206, 76, 38, c);
     G.fillRR(ctx, -84, -76, 166, 10, 5, 'rgba(255,255,255,0.28)');
+    if (st.skin) drawSkinOverlay(ctx, g, st);
     // side portholes & front glass dome with driver & friends inside!
     const ports = [g.driver, g.seats[0], g.seats[1]];
     ports.forEach((pt, idx) => {
@@ -611,7 +614,127 @@
     headlight(ctx, 102, -44, st.lights);
   };
 
-  // st: {color, tyre, size, wheelA, look, helmet, helmetColor, belt, passengers, lights, dirtSpots, flat, bounce, driverVisible, facing, tilt, airZ}
+  // ---------- Superhero-inspired visual skins (colour-accurate with crisp cartoon lines) ----------
+  function drawSkinOverlay(ctx, g, st) {
+    const sk = st.skin;
+    if (!sk || !g.body) return;
+    const b = g.body;
+    const x0 = b.x0 + 4, x1 = b.x1 - 4, y0 = b.y0 + 3, y1 = b.y1 - 3;
+    const bw = x1 - x0, bh = y1 - y0;
+    const cx = (x0 + x1) * 0.5, cy = (y0 + y1) * 0.5;
+    const rBadge = Math.max(9, Math.min(15, bh * 0.39));
+
+    ctx.save();
+    if (sk === 'web') {
+      // Red & Blue Arachnid Web: royal blue lower trim + black web lines + bold white mask eyes
+      G.fillRR(ctx, x0, y1 - bh * 0.34, bw, bh * 0.34, 5, '#1e56c5');
+      // Black cobweb spokes & arcs across the upper red body
+      const ox = cx + bw * 0.06, oy = y0 + 2;
+      ctx.strokeStyle = '#1c1d26'; ctx.lineWidth = 1.8; ctx.lineCap = 'round';
+      for (let i = 0; i < 6; i++) {
+        const a = 0.25 + (i / 5) * (Math.PI - 0.5);
+        ctx.beginPath(); ctx.moveTo(ox, oy);
+        ctx.lineTo(ox + Math.cos(a) * bw * 0.44, Math.min(y1 - bh * 0.28, oy + Math.sin(a) * bh * 0.92));
+        ctx.stroke();
+      }
+      for (let k = 1; k <= 3; k++) {
+        const rr = k * (bh * 0.26);
+        ctx.beginPath(); ctx.arc(ox, oy, rr, 0.2, Math.PI - 0.2); ctx.stroke();
+      }
+      // Two bold angled white mask eyes with thick black rims
+      const ex = cx - bw * 0.02, ey = cy - bh * 0.06;
+      ctx.save(); ctx.translate(ex, ey);
+      G.poly(ctx, [-15, -6, -3, 0, -11, 6], '#ffffff', '#181822', 2.4);
+      G.poly(ctx, [15, -6, 3, 0, 11, 6], '#ffffff', '#181822', 2.4);
+      ctx.restore();
+    } else if (sk === 'smash') {
+      // Angry Green Man: jagged ripped purple shorts panel + chunky muscle highlight arcs + fierce brow
+      ctx.beginPath();
+      const ry = y1 - bh * 0.44;
+      ctx.moveTo(x0, y1); ctx.lineTo(x0, ry);
+      const teeth = 7;
+      for (let i = 0; i < teeth; i++) {
+        const tx = x0 + (bw * 0.68) * ((i + 0.5) / teeth);
+        const tx2 = x0 + (bw * 0.68) * ((i + 1) / teeth);
+        ctx.lineTo(tx, ry + (i % 2 ? -5 : 6));
+        ctx.lineTo(tx2, ry + 2);
+      }
+      ctx.lineTo(x0 + bw * 0.72, y1); ctx.closePath();
+      ctx.fillStyle = '#6d35a3'; ctx.fill();
+      ctx.strokeStyle = '#4a1f73'; ctx.lineWidth = 2; ctx.stroke();
+      // Bold green muscle contour lines on the upper side
+      ctx.strokeStyle = '#2d7d1f'; ctx.lineWidth = 2.6; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.arc(cx + bw * 0.14, cy - 2, bh * 0.28, -2.5, -0.5); ctx.stroke();
+      ctx.beginPath(); ctx.arc(cx - bw * 0.06, cy - 4, bh * 0.22, -2.6, -0.7); ctx.stroke();
+      ctx.strokeStyle = '#82e663'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(cx + bw * 0.14, cy - 4, bh * 0.22, -2.4, -0.8); ctx.stroke();
+    } else if (sk === 'iron') {
+      // Red & Gold Jetpack Man: sleek gold armour panels + glowing cyan reactor core + thruster jet!
+      G.fillRR(ctx, x0 + bw * 0.06, y0 + 2, bw * 0.86, bh * 0.24, 5, '#f4c430');
+      G.fillRR(ctx, x0 + bw * 0.1, y1 - bh * 0.22, bw * 0.78, bh * 0.18, 4, '#f4c430');
+      // Gold faceplate chevron near nose
+      G.poly(ctx, [x1 - bw * 0.22, y0 + 2, x1 - 4, y0 + 2, x1 - 8, y1 - 4, x1 - bw * 0.18, y1 - 4], '#f4c430');
+      // Glowing cyan chest reactor on side door
+      const rx = cx - bw * 0.02, ry = cy;
+      G.circ(ctx, rx, ry, rBadge + 3, 'rgba(110,245,255,0.45)');
+      G.circ(ctx, rx, ry, rBadge, '#37404f');
+      G.circ(ctx, rx, ry, rBadge * 0.78, '#6cf4ff');
+      G.poly(ctx, [rx - rBadge * 0.48, ry - rBadge * 0.34, rx + rBadge * 0.48, ry - rBadge * 0.34, rx, ry + rBadge * 0.52], '#ffffff');
+      // Little jetpack thruster glow at rear!
+      const flick = Math.sin(G.time * 24) * 3;
+      G.poly(ctx, [x0 - 2, cy - 6, x0 - 22 - flick, cy, x0 - 2, cy + 6], '#6cf4ff');
+      G.poly(ctx, [x0 - 2, cy - 3, x0 - 13 - flick * 0.5, cy, x0 - 2, cy + 3], '#ffffff');
+    } else if (sk === 'shield') {
+      // Mr USA: patriotic royal blue + red & white horizontal stripes + iconic star shield roundel!
+      const sh = bh * 0.15;
+      G.fillRR(ctx, x0 + 2, y1 - sh * 3, bw - 4, sh, 2, '#d92631');
+      G.fillRR(ctx, x0 + 2, y1 - sh * 2, bw - 4, sh, 2, '#ffffff');
+      G.fillRR(ctx, x0 + 2, y1 - sh, bw - 4, sh, 2, '#d92631');
+      // Silver wing slashes near front
+      G.line(ctx, cx + bw * 0.18, cy - 6, cx + bw * 0.36, cy - 10, '#eef5ff', 3);
+      G.line(ctx, cx + bw * 0.2, cy, cx + bw * 0.34, cy - 3, '#eef5ff', 2.5);
+      // Concentric shield roundel with white 5-point star
+      const sx = cx - bw * 0.04, sy = cy - 2;
+      G.circ(ctx, sx, sy, rBadge + 1, '#d92631');
+      G.circ(ctx, sx, sy, rBadge * 0.78, '#ffffff');
+      G.circ(ctx, sx, sy, rBadge * 0.58, '#d92631');
+      G.circ(ctx, sx, sy, rBadge * 0.4, '#1c4fb8');
+      G.starPath(ctx, sx, sy, rBadge * 0.36, rBadge * 0.15, 5); ctx.fillStyle = '#ffffff'; ctx.fill();
+    } else if (sk === 'merc') {
+      // Red Copy-Cat Bulletproof Man: bold red & matte black panels + split eye emblem + silver X
+      G.fillRR(ctx, x0 + 2, y0 + bh * 0.34, bw - 4, bh * 0.32, 4, '#22242c');
+      G.fillRR(ctx, x0 + 2, y1 - bh * 0.2, bw * 0.32, bh * 0.18, 3, '#22242c');
+      // Crossed silver accents at back
+      const kx = x0 + bw * 0.16, ky = cy;
+      G.line(ctx, kx - 9, ky - 9, kx + 9, ky + 9, '#d8dee8', 3);
+      G.line(ctx, kx + 9, ky - 9, kx - 9, ky + 9, '#d8dee8', 3);
+      // Split red/black circular mask icon with angled white eyes
+      const mx = cx + bw * 0.04, my = cy;
+      G.circ(ctx, mx, my, rBadge, '#cc1f2a', '#181920', 2.5);
+      G.fillRR(ctx, mx - 2.5, my - rBadge, 5, rBadge * 2, 0, '#181920');
+      G.poly(ctx, [mx - rBadge * 0.75, my - 3, mx - 3.5, my + 1, mx - rBadge * 0.55, my + 4.5], '#ffffff');
+      G.poly(ctx, [mx + rBadge * 0.75, my - 3, mx + 3.5, my + 1, mx + rBadge * 0.55, my + 4.5], '#ffffff');
+    } else if (sk === 'puma') {
+      // Dark Puma Inspired: stealth black + glowing neon-violet energy lines + silver claw necklace!
+      G.fillRR(ctx, x0 + 6, y0 + 2, bw - 12, bh * 0.22, 4, '#323648');
+      // Glowing purple kinetic circuit lines
+      ctx.strokeStyle = '#a24ef2'; ctx.lineWidth = 3.2; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+      ctx.beginPath();
+      ctx.moveTo(x0 + 8, cy + 5); ctx.lineTo(cx - bw * 0.12, cy + 5);
+      ctx.lineTo(cx, cy - 5); ctx.lineTo(cx + bw * 0.22, cy - 5); ctx.lineTo(x1 - 10, cy + 4);
+      ctx.stroke();
+      ctx.strokeStyle = '#e0b3ff'; ctx.lineWidth = 1.4; ctx.stroke();
+      // Silver triangular claw-necklace motif across front fender
+      for (let i = 0; i < 4; i++) {
+        const nx = cx + bw * 0.08 + i * (bw * 0.09);
+        const ny = y0 + bh * 0.18 + Math.abs(i - 1.5) * 1.5;
+        G.poly(ctx, [nx - 4, ny, nx + 4, ny, nx, ny + 10], '#dce4ee');
+      }
+    }
+    ctx.restore();
+  }
+
+  // st: {color, skin, tyre, size, wheelA, look, helmet, helmetColor, belt, passengers, lights, dirtSpots, flat, bounce, driverVisible, facing, tilt, airZ}
   G.drawVehicle = function (ctx, vid, x, y, st, scale) {
     const g = st.geo || G.vehGeo(vid, st.size || 0);
     const sc = scale || 1;
@@ -628,7 +751,16 @@
     if (st.bounce) ctx.translate(0, st.bounce);
     if (st.tilt) ctx.rotate(st.tilt);
     DRAW[vid](ctx, g, st);
-    if (g.eye) G.Art.vehEye(ctx, g.eye.x, g.eye.y, g.eye.r, st.color === '#ff6fae' || st.color === '#8e44ad');
+    if (st.skin && vid !== 'submarine') {
+      drawSkinOverlay(ctx, g, st);
+      if (g.wheels && g.wheels.length) drawWheels(ctx, g, st);
+    }
+    if (g.eye) {
+      G.Art.vehEye(ctx, g.eye.x, g.eye.y, g.eye.r, st.color === '#ff6fae' || st.color === '#8e44ad');
+      if (st.skin === 'smash') {
+        G.line(ctx, g.eye.x - g.eye.r, g.eye.y - g.eye.r * 0.85, g.eye.x + g.eye.r * 0.9, g.eye.y - g.eye.r * 0.3, '#235e18', 3.5);
+      }
+    }
     ctx.restore();
     return g;
   };

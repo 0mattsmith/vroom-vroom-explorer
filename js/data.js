@@ -50,6 +50,19 @@
     { id: 'black', name: 'Black', c: '#34373e', price: 15 }
   ];
 
+  // Superhero-inspired visual skins (purely visual icon on vehicle, no character names needed)
+  G.SKINS = [
+    { id: '',       base: null,      price: 0, say: 'Plain paint!' },
+    { id: 'web',    base: '#e0242c', price: 0, say: 'Awesome look!' },
+    { id: 'smash',  base: '#49b635', price: 0, say: 'Super cool!' },
+    { id: 'iron',   base: '#c81e28', price: 0, say: 'Awesome look!' },
+    { id: 'shield', base: '#1c4fb8', price: 0, say: 'Super cool!' },
+    { id: 'merc',   base: '#cc1f2a', price: 0, say: 'Awesome look!' },
+    { id: 'puma',   base: '#20222b', price: 0, say: 'Super cool!' }
+  ];
+  G.SKIN_BY_ID = {};
+  G.SKINS.forEach((sk) => { G.SKIN_BY_ID[sk.id] = sk; });
+
   G.TYRES = {
     road: { id: 'road', name: 'Road tyres', short: 'Road', price: 0, say: 'Road tyres! Smooth for the road.' },
     snow: { id: 'snow', name: 'Snow tyres', short: 'Snow', price: 25, say: 'Snow tyres! They grip the snow and ice.' },
@@ -289,6 +302,7 @@
       landVehicle: 'car',
       waterVehicle: 'raft',
       colors: {},
+      skins: {},
       coloursOwned: {},
       tyresOwned: { road: true },
       sizesOwned: { 0: true },
@@ -338,7 +352,12 @@
   };
   G.resetSave = function () { G.save = defaults(); G.persist(); };
 
+  G.vehicleSkin = function (vid) {
+    return (G.save && G.save.skins && G.save.skins[vid]) || '';
+  };
   G.vehicleColour = function (vid) {
+    const sk = G.vehicleSkin(vid);
+    if (sk && G.SKIN_BY_ID[sk] && G.SKIN_BY_ID[sk].base) return G.SKIN_BY_ID[sk].base;
     return G.save.colors[vid] || G.VEHICLES[vid].color;
   };
   G.colourOwned = function (cid) {
@@ -388,6 +407,22 @@
     G.Art.kid(c, canvas.width / 2, yFoot || (canvas.height - 14), scale || 1.38, look, pose || 'wave');
   }
 
+  function updateVoiceBadge(elId, rawName) {
+    const el = document.getElementById(elId);
+    if (!el) return;
+    const t = (rawName || '').trim();
+    if (!t || !G.audio || !G.audio.matchName) { el.textContent = ''; return; }
+    const m = G.audio.matchName(t);
+    if (m) {
+      el.style.color = '#2f9e2f';
+      const nice = m.key.replace(/\b\w/g, (c) => c.toUpperCase());
+      el.textContent = m.kind === 'exact' ? 'Natural UK Voice ready' : ('Natural UK Voice ready (sounds like ' + nice + ')');
+    } else {
+      el.style.color = '#7c6a99';
+      el.textContent = 'Uses device voice for this custom name';
+    }
+  }
+
   // ---- First-time Welcome Name & Look Card ----
   let welcomeDraftLook = null;
   function refreshWelcomeUI() {
@@ -397,6 +432,8 @@
     renderSwatches('wHair', G.HAIR_COLOURS, welcomeDraftLook.hair, (c) => { welcomeDraftLook.hair = c; refreshWelcomeUI(); });
     renderSwatches('wShirt', G.SHIRT_COLOURS, welcomeDraftLook.shirt, (c) => { welcomeDraftLook.shirt = c; refreshWelcomeUI(); });
     drawKidCanvas(document.getElementById('wPreview'), welcomeDraftLook, 'wave', 1.38, 138);
+    const inp = document.getElementById('wName');
+    if (inp) updateVoiceBadge('wVoiceMatch', inp.value);
   }
   G.openWelcome = function () {
     const el = document.getElementById('welcome');
@@ -502,6 +539,7 @@
     renderSwatches('pShirt', G.SHIRT_COLOURS, lk.shirt, (c) => { lk.shirt = c; refreshParentStudio(); });
     renderSwatches('pPants', G.PANTS_COLOURS, lk.pants || '#3d5a99', (c) => { lk.pants = c; refreshParentStudio(); });
     drawKidCanvas(document.getElementById('pPreview'), lk, 'wave', 1.38, 138);
+    updateVoiceBadge('pVoiceMatch', inp.value);
   }
 
   function startPreviewTicker() {
@@ -536,8 +574,8 @@
     });
   };
 
-  G.GAME_VERSION = '2.0.0';
-  G.GAME_BUILD = 200;
+  G.GAME_VERSION = '2.1.0';
+  G.GAME_BUILD = 210;
   G.UPDATE_URL = 'https://0mattsmith.github.io/vroom-vroom-explorer/version.json';
 
   G.onUpdateStatus = function (msg, isLink, linkUrl) {
@@ -638,9 +676,12 @@
     on('wGo', () => finishWelcome(false));
     on('wSkip', () => finishWelcome(true));
     const wInp = document.getElementById('wName');
-    if (wInp) wInp.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); finishWelcome(false); } });
+    if (wInp) {
+      wInp.addEventListener('input', () => updateVoiceBadge('wVoiceMatch', wInp.value));
+      wInp.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); finishWelcome(false); } });
+    }
     const pInp = document.getElementById('pCharName');
-    if (pInp) pInp.addEventListener('input', () => { saveCurrentNameField(); renderRoster(); });
+    if (pInp) pInp.addEventListener('input', () => { saveCurrentNameField(); renderRoster(); updateVoiceBadge('pVoiceMatch', pInp.value); });
     on('pHearName', () => {
       G.audio.unlock();
       saveCurrentNameField();

@@ -4,6 +4,7 @@ android/app/build/
 android/app/src/main/assets/
 android/local.properties
 android/app/*.jks
+.voice_cache/
 dist/
 *.exe
 *.old

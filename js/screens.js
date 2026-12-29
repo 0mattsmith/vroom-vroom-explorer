@@ -80,7 +80,7 @@
     ctx.fillStyle = '#d9963e'; for (let x = -((T.scroll) % 80); x < G.W; x += 80) ctx.fillRect(x, 620, 40, 6);
     // the player's vehicle driving
     const vid = G.save.vehicle;
-    const st = { color: G.vehicleColour(vid), tyre: G.save.tyre, size: G.save.size, wheelA: T.scroll / 22, look: G.PLAYER_LOOK, helmet: G.VEHICLES[vid].helmet, helmetColor: '#ffd23f', belt: true, passengers: [], bounce: Math.sin(G.time * 12) * 1.5 };
+    const st = { color: G.vehicleColour(vid), skin: G.vehicleSkin(vid), tyre: G.save.tyre, size: G.save.size, wheelA: T.scroll / 22, look: G.PLAYER_LOOK, helmet: G.VEHICLES[vid].helmet, helmetColor: '#ffd23f', belt: true, passengers: [], bounce: Math.sin(G.time * 12) * 1.5 };
     T.vx = G.W * 0.33 + Math.sin(G.time * 0.7) * 50; T.vy = 610;
     G.drawVehicle(ctx, vid, T.vx, T.vy, st, 1.35);
     // title
@@ -295,7 +295,7 @@
     const vid = G.Play && G.Play.pickVehicleForScene ? G.Play.pickVehicleForScene(an.s) : G.save.vehicle;
     const bounce = Math.sin(G.time * 6) * 3;
     G.drawVehicle(ctx, vid, M.carPos.x, M.carPos.y - M.nodeR + 12 + bounce, {
-      color: G.vehicleColour(vid), tyre: G.save.tyre, size: G.save.size, wheelA: G.time * 3,
+      color: G.vehicleColour(vid), skin: G.vehicleSkin(vid), tyre: G.save.tyre, size: G.save.size, wheelA: G.time * 3,
       look: G.PLAYER_LOOK, helmet: G.VEHICLES[vid].helmet, helmetColor: '#ffd23f', passengers: []
     }, 0.44);
 
@@ -326,6 +326,7 @@
     { id: 'veh', icon: 'car', say: 'Cars, bikes and trucks!' },
     { id: 'boat', icon: 'boat', say: 'Boats and submarine!' },
     { id: 'col', icon: 'paint', say: 'Colours!' },
+    { id: 'skin', icon: 'skin', say: 'Hero skins!' },
     { id: 'tyre', icon: 'tyre', say: 'Tyres!' },
     { id: 'eng', icon: 'engine', say: 'Engines! Upgrade to go faster!' },
     { id: 'horn', icon: 'horn', say: 'Horns! Beep beep!' }
@@ -335,8 +336,8 @@
     Gr.ui = new G.UI(); Gr.tab = startKind && startKind !== 'land' ? 'boat' : 'veh'; Gr.parts = new G.Particles(); Gr.uiParts = new G.Particles(); Gr.label = null; Gr.shake = {};
     Gr.ui.add({ x: 54, y: 50, r: 36, draw: (c, b) => { G.circ(c, b.x, b.y, b.r, '#9b5de5'); G.Art.icon(c, 'map', b.x, b.y, 44); }, onTap: () => G.setScene(G.MapScene) });
     Gr.go = Gr.ui.add({ x: 0, y: 0, r: 100, pad: 0, draw: (c, b) => G.drawCornerBtn(c, b, '#4cc93f', 1), onTap: () => G.setScene(G.MapScene) });
-    Gr.tabBtns = TABS.map((t) => Gr.ui.add({ x: 0, y: 0, r: 35, tab: t,
-      draw: (c, b) => { const on = Gr.tab === t.id; G.circ(c, b.x, b.y, b.r + (on ? 5 : 0), on ? '#ffd23f' : 'rgba(255,255,255,0.85)'); G.Art.icon(c, t.icon, b.x, b.y, 46, { color: G.vehicleColour(G.save.vehicle), type: G.save.tyre, bg: '#fff' }); },
+    Gr.tabBtns = TABS.map((t) => Gr.ui.add({ x: 0, y: 0, r: 31, tab: t,
+      draw: (c, b) => { const on = Gr.tab === t.id; G.circ(c, b.x, b.y, b.r + (on ? 5 : 0), on ? '#ffd23f' : 'rgba(255,255,255,0.85)'); G.Art.icon(c, t.icon, b.x, b.y, 42, { color: G.vehicleColour(G.save.vehicle), type: G.save.tyre, bg: '#fff' }); },
       onTap: () => { Gr.tab = t.id; G.say(t.say); } }));
     Gr.layout();
     G.say('Welcome to the garage' + G.commaName() + '! Tap on the ' + G.VEHICLES[G.save.vehicle].name.toLowerCase() + ' to learn all its parts.');
@@ -344,7 +345,7 @@
   Gr.layout = function () {
     if (!Gr.ui) return;
     Gr.go.x = G.W - 56; Gr.go.y = G.H - 46;
-    Gr.tabBtns.forEach((b, i) => { b.x = 68; b.y = 136 + i * 86; });
+    Gr.tabBtns.forEach((b, i) => { b.x = 64; b.y = 122 + i * 76; });
     Gr.prev = { x: (150 + G.W) / 2 - 40, y: 360, s: 1.5 };
   };
   Gr.items = function () {
@@ -352,7 +353,8 @@
     switch (Gr.tab) {
       case 'veh': return G.LAND_ORDER.map((id) => ({ kind: 'veh', id, price: G.VEHICLES[id].price, owned: !!s.owned[id], sel: s.vehicle === id }));
       case 'boat': return G.WATER_ORDER.map((id) => ({ kind: 'veh', id, price: G.VEHICLES[id].price, owned: !!s.owned[id], sel: s.vehicle === id }));
-      case 'col': return G.COLOURS.map((c) => ({ kind: 'col', id: c.id, c: c.c, price: c.price, owned: G.colourOwned(c.id), sel: G.vehicleColour(s.vehicle) === c.c }));
+      case 'col': return G.COLOURS.map((c) => ({ kind: 'col', id: c.id, c: c.c, price: c.price, owned: G.colourOwned(c.id), sel: !G.vehicleSkin(s.vehicle) && G.vehicleColour(s.vehicle) === c.c }));
+      case 'skin': return G.SKINS.map((sk) => ({ kind: 'skin', id: sk.id, base: sk.base, price: sk.price, owned: true, sel: G.vehicleSkin(s.vehicle) === sk.id }));
       case 'tyre': return G.TYRE_ORDER.map((id) => ({ kind: 'type', id, price: G.TYRES[id].price, owned: !!s.tyresOwned[id], sel: s.tyre === id }))
         .concat(G.SIZES.map((z) => ({ kind: 'size', id: z.id, price: z.price, owned: !!s.sizesOwned[z.id], sel: s.size === z.id })));
       case 'eng': return G.ENGINES.map((e) => ({ kind: 'eng', id: e.lvl, price: e.price, owned: s.engine >= e.lvl, sel: s.engine === e.lvl }));
@@ -384,7 +386,16 @@
       case 'veh': {
         const g = G.vehGeo(it.id, 0);
         const sc = Math.min((r.w - 16) / (g.front - g.back), (r.h - 30) / (-g.top + 10));
-        G.drawVehicle(ctx, it.id, cx - ((g.front + g.back) / 2) * sc, r.y + r.h - 14, { color: G.vehicleColour(it.id), tyre: 'road', size: 0, wheelA: 0, look: G.PLAYER_LOOK, helmet: G.VEHICLES[it.id].helmet, helmetColor: '#ffd23f', passengers: [] }, sc);
+        G.drawVehicle(ctx, it.id, cx - ((g.front + g.back) / 2) * sc, r.y + r.h - 14, { color: G.vehicleColour(it.id), skin: G.vehicleSkin(it.id), tyre: 'road', size: 0, wheelA: 0, look: G.PLAYER_LOOK, helmet: G.VEHICLES[it.id].helmet, helmetColor: '#ffd23f', passengers: [] }, sc);
+        break;
+      }
+      case 'skin': {
+        // Picture-only preview of this skin right on the player's current vehicle!
+        const vid = G.save.vehicle;
+        const g = G.vehGeo(vid, 0);
+        const sc = Math.min((r.w - 14) / (g.front - g.back), (r.h - 24) / (-g.top + 10));
+        const col = it.base || G.save.colors[vid] || G.VEHICLES[vid].color;
+        G.drawVehicle(ctx, vid, cx - ((g.front + g.back) / 2) * sc, r.y + r.h - 16, { color: col, skin: it.id, tyre: G.save.tyre, size: 0, wheelA: 0, look: G.PLAYER_LOOK, helmet: G.VEHICLES[vid].helmet, helmetColor: '#ffd23f', passengers: [] }, sc);
         break;
       }
       case 'col':
@@ -409,7 +420,7 @@
         break;
     }
     ctx.restore();
-    const lbl = it.kind === 'veh' ? G.VEHICLES[it.id].name : it.kind === 'col' ? G.COLOURS.find((c) => c.id === it.id).name : it.kind === 'type' ? G.TYRES[it.id].short
+    const lbl = it.kind === 'veh' ? G.VEHICLES[it.id].name : it.kind === 'col' ? G.COLOURS.find((c) => c.id === it.id).name : it.kind === 'skin' ? '' : it.kind === 'type' ? G.TYRES[it.id].short
       : it.kind === 'size' ? G.SIZES[it.id].name : it.kind === 'eng' ? '' : G.HORNS.find((h) => h.id === it.id).name;
     if (lbl && it.kind !== 'veh' && it.kind !== 'col') G.txt(ctx, lbl, cx, r.y + r.h - 14 * s, Math.max(13, 18 * s), '#5a3fa0');
     if (!it.owned && it.price > 0) {
@@ -442,7 +453,7 @@
       G.fillRR(ctx, pv.x - 198, pv.y + 2, 396, 76, 20, vKind === 'sub' ? '#1c6ea4' : '#3ea8f0');
     }
     const bob = vKind === 'land' ? 0 : Math.sin(G.time * 2.6) * 4;
-    const st = { color: G.vehicleColour(vid), tyre: G.save.tyre, size: G.save.size, wheelA: vKind === 'land' ? 0 : G.time * 2, look: G.PLAYER_LOOK, helmet: G.VEHICLES[vid].helmet, helmetColor: '#ffd23f', belt: true, passengers: [], bounce: bob };
+    const st = { color: G.vehicleColour(vid), skin: G.vehicleSkin(vid), tyre: G.save.tyre, size: G.save.size, wheelA: vKind === 'land' ? 0 : G.time * 2, look: G.PLAYER_LOOK, helmet: G.VEHICLES[vid].helmet, helmetColor: '#ffd23f', belt: true, passengers: [], bounce: bob };
     Gr.geo = G.drawVehicle(ctx, vid, pv.x, pv.y + (vKind === 'sub' ? 28 : 0), st, pv.s);
     if (Gr.label) {
       const l = Gr.label, a = Math.min(1, (2.2 - l.t) * 3);
@@ -489,7 +500,13 @@
         G.say(G.VEHICLES[it.id].fact, { priority: 2 });
         break;
       }
-      case 'col': s.coloursOwned[it.id] = true; s.colors[s.vehicle] = it.c; G.say(G.COLOURS.find((c) => c.id === it.id).name + '!'); break;
+      case 'col': s.coloursOwned[it.id] = true; s.colors[s.vehicle] = it.c; if (s.skins) delete s.skins[s.vehicle]; G.say(G.COLOURS.find((c) => c.id === it.id).name + '!'); break;
+      case 'skin':
+        if (!s.skins) s.skins = {};
+        if (it.id) s.skins[s.vehicle] = it.id; else delete s.skins[s.vehicle];
+        G.audio.tada();
+        G.say(G.SKIN_BY_ID[it.id].say);
+        break;
       case 'type': s.tyresOwned[it.id] = true; s.tyre = it.id; G.say(G.TYRES[it.id].say, { priority: 2 }); break;
       case 'size': s.sizesOwned[it.id] = true; s.size = it.id; G.say(G.SIZES[it.id].say, { priority: 2 }); break;
       case 'eng': s.engine = it.id; G.say(it.id === 1 ? 'Engine one.' : it.id === 2 ? 'Engine two! Faster!' : 'Engine three! Super fast!'); G.audio.tone(80, 0.6, { type: 'sawtooth', vol: 0.12, slide: 240, filter: 900 }); break;

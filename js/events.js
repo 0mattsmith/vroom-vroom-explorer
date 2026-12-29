@@ -1492,9 +1492,9 @@
     onArrive() {
       if (this.dropped) return;
       G.audio.ding();
-      const place = this.P.def.mode === 'water' ? 'dock' : this.P.def.mode === 'sub' ? 'reef home' : 'house';
+      const place = this.P.def.mode === 'water' ? 'the dock' : this.P.def.mode === 'sub' ? 'the reef home' : 'home';
       this.P.prompt((this.name + '\'S HOME').toUpperCase(), null,
-        'Here is ' + this.name + '\'s ' + place + G.commaName() + '! Drag ' + this.name + ' out of the ' + this.P.vehName() + ' to say bye-bye!');
+        'We are back at ' + place + ' for ' + this.name + G.commaName() + '! Drag ' + this.name + ' out of the ' + this.P.vehName() + ' to say bye-bye!');
     }
     completeDrop(wasEarly) {
       if (this.dropped) return;

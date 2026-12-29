@@ -720,7 +720,7 @@
   P.vehicleState = function () {
     const c = P.car;
     return {
-      geo: P.geo, color: c.color, tyre: G.save.tyre, size: G.save.size, wheelA: c.wheelA, look: c.look, helmet: c.helmet, helmetColor: c.helmetColor,
+      geo: P.geo, color: c.color, skin: G.vehicleSkin(P.vid), tyre: G.save.tyre, size: G.save.size, wheelA: c.wheelA, look: c.look, helmet: c.helmet, helmetColor: c.helmetColor,
       belt: c.belt, passengers: c.passengers, lights: c.lights, dirtSpots: c.dirtSpots, flat: c.flat, bounce: c.bounce,
       facing: c.facing || 1, flipScale: c.flipScale == null ? 1 : c.flipScale, tilt: c.tilt || 0, airZ: c.airZ || 0
     };

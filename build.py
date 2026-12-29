@@ -40,6 +40,14 @@ def build_single_html():
     html = html.replace('<link rel="manifest" href="manifest.json">', "")
     html = html.replace('href="icon.svg"', f'href="data:image/svg+xml;base64,{svg_b64}"')
     html = re.sub(r"if \('serviceWorker' in navigator[^\n]*\n[^\n]*\n\s*\}", "", html)
+    # Inline optional offline UK Neural Voice Pack (audio/voice_index.json + audio/voice_pack.bin)
+    vp_idx = os.path.join(ROOT, "audio", "voice_index.json")
+    vp_bin = os.path.join(ROOT, "audio", "voice_pack.bin")
+    if os.path.isfile(vp_idx) and os.path.isfile(vp_bin):
+        idx_json = open(vp_idx, "r", encoding="utf-8").read()
+        bin_b64 = base64.b64encode(open(vp_bin, "rb").read()).decode("ascii")
+        vp_tag = f'<script>window.__VOICE_INDEX__={idx_json};window.__VOICE_PACK_B64__="{bin_b64}";</script>\n'
+        html = html.replace('<script src="js/core.js"></script>', vp_tag + '<script src="js/core.js"></script>', 1)
     # Inline all <script src="js/..."></script>
     def repl_script(m):
         js_rel = m.group(1)

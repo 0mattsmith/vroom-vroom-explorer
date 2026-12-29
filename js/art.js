@@ -328,6 +328,13 @@
         G.fillRR(ctx, 8, -26, 12, 34, 6, '#e63946');
         ctx.beginPath(); ctx.arc(0, -24, 38, Math.PI * 1.1, Math.PI * 1.9); ctx.strokeStyle = G.EDGE; ctx.lineWidth = 4; ctx.stroke();
         break;
+      case 'skin':
+        // Bright hero shield & star badge for vehicle skins tab
+        G.circ(ctx, 0, 0, 42, '#d92631', OUT, 4);
+        G.circ(ctx, 0, 0, 31, '#ffffff');
+        G.circ(ctx, 0, 0, 21, '#1c4fb8');
+        G.starPath(ctx, 0, 1, 15, 6.5, 5); ctx.fillStyle = '#ffd23f'; ctx.fill();
+        break;
       case 'engine':
         G.fillRR(ctx, -38, -18, 76, 44, 8, '#8d96a3', OUT, 4);
         for (let i = 0; i < 3; i++) G.fillRR(ctx, -30 + i * 22, -38, 16, 22, 4, '#b0b8c3', OUT, 3);

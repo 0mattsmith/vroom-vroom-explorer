@@ -15,6 +15,7 @@
         A.master = A.ctx.createGain(); A.master.gain.value = 0.9; A.master.connect(A.ctx.destination);
         A.sfx = A.ctx.createGain(); A.sfx.connect(A.master);
         A.mus = A.ctx.createGain(); A.mus.connect(A.master);
+        A.vox = A.ctx.createGain(); A.vox.gain.value = 1.2; A.vox.connect(A.master);
         const len = A.ctx.sampleRate;
         A.noiseBuf = A.ctx.createBuffer(1, len, A.ctx.sampleRate);
         const d = A.noiseBuf.getChannelData(0);
@@ -251,11 +252,293 @@
     if (A.sfxOn) A.sfx.gain.setTargetAtTime(on ? 0.52 : 0.8, now(), 0.08);
   }
 
-  // ---- Speech (reads words aloud for pre-readers) ----
+  // ---- Speech (Natural UK Neural Voice Pack + phonetic name matcher + device TTS fallback) ----
   // Keep strong JS references in A._utts so Chromium/Edge/WebView V8 GC never kills an active utterance mid-sentence
   A._utts = [];
   let voiceObj = null, lastText = '', lastTime = 0;
   let speakingNow = false, nextUp = null, watchdog = null, duckTimer = null;
+
+  // ---- Offline UK Neural Voice Pack (en-GB-LibbyNeural) ----
+  let vpIndex = null, vpBuf = null, vpDecoded = new Map();
+  let vpNamesByNoSpace = {}, vpNamesByPh = {}, vpAllNameKeys = [];
+  let vpSources = [], vpEndTimer = null;
+
+  function normVoiceKey(s) {
+    if (!s) return '';
+    try { s = s.normalize('NFKD').replace(/[\u0300-\u036f]/g, ''); } catch (e) { /* ignore */ }
+    return s.toLowerCase().trim()
+      .replace(/[\u2014\u2013-]/g, ' ')
+      .replace(/['\u2019]/g, '')
+      .replace(/[^a-z0-9 ]+/g, ' ')
+      .replace(/\s+/g, ' ').trim();
+  }
+  function phKey(s) {
+    let k = normVoiceKey(s).replace(/ /g, '')
+      .replace(/ph/g, 'f')
+      .replace(/ck/g, 'k')
+      .replace(/qu/g, 'kw')
+      .replace(/c(?=[eiy])/g, 's')
+      .replace(/c/g, 'k')
+      .replace(/x/g, 'ks')
+      .replace(/z/g, 's')
+      .replace(/gh/g, '')
+      .replace(/^kn/, 'n')
+      .replace(/^wr/, 'r')
+      .replace(/(ie|ey|ee|ea|ae|ay)$/g, 'i')
+      .replace(/(ie|ee|ea|ey|y)/g, 'i')
+      .replace(/oo/g, 'u')
+      .replace(/ou/g, 'u')
+      .replace(/([a-z])\1+/g, '$1')
+      .replace(/([bcdfgjklmnpqrstvw])h/g, '$1');
+    if (k.length > 3 && k.endsWith('e')) k = k.slice(0, -1);
+    return k;
+  }
+  function levDist(a, b) {
+    const m = a.length, n = b.length;
+    if (!m) return n; if (!n) return m;
+    let prev = new Array(n + 1), cur = new Array(n + 1);
+    for (let j = 0; j <= n; j++) prev[j] = j;
+    for (let i = 1; i <= m; i++) {
+      cur[0] = i;
+      for (let j = 1; j <= n; j++) {
+        cur[j] = a[i - 1] === b[j - 1] ? prev[j - 1] : 1 + Math.min(prev[j - 1], prev[j], cur[j - 1]);
+      }
+      const tmp = prev; prev = cur; cur = tmp;
+    }
+    return prev[n];
+  }
+  function buildVoiceMatchers() {
+    vpNamesByNoSpace = {}; vpNamesByPh = {}; vpAllNameKeys = [];
+    if (!vpIndex || !vpIndex.names) return;
+    for (const k of Object.keys(vpIndex.names)) {
+      vpAllNameKeys.push(k);
+      vpNamesByNoSpace[k.replace(/ /g, '')] = k;
+      const pk = phKey(k);
+      if (pk && !vpNamesByPh[pk]) vpNamesByPh[pk] = k;
+    }
+    if (vpIndex.aliases) {
+      for (const a of Object.keys(vpIndex.aliases)) {
+        const tgt = vpIndex.aliases[a];
+        const ns = a.replace(/ /g, '');
+        if (!vpNamesByNoSpace[ns]) vpNamesByNoSpace[ns] = tgt;
+      }
+    }
+  }
+  A.loadVoicePack = function () {
+    if (vpIndex && vpBuf) return;
+    if (window.__VOICE_INDEX__ && window.__VOICE_PACK_B64__) {
+      try {
+        vpIndex = window.__VOICE_INDEX__;
+        const bin = atob(window.__VOICE_PACK_B64__);
+        const u8 = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+        vpBuf = u8.buffer;
+        buildVoiceMatchers();
+      } catch (e) { vpIndex = null; vpBuf = null; }
+      return;
+    }
+    if (typeof fetch !== 'function' || location.protocol === 'file:') return;
+    Promise.all([
+      fetch('audio/voice_index.json').then((r) => (r.ok ? r.json() : null)),
+      fetch('audio/voice_pack.bin').then((r) => (r.ok ? r.arrayBuffer() : null))
+    ]).then(([idx, buf]) => {
+      if (idx && buf && buf.byteLength > 1000) {
+        vpIndex = idx; vpBuf = buf;
+        buildVoiceMatchers();
+      }
+    }).catch(() => {});
+  };
+  A.loadVoicePack();
+
+  // Match any typed name (exact -> alias -> phonetic -> closest spelling) to a recorded neural name clip
+  A.matchName = function (raw) {
+    if (!vpIndex || !vpIndex.names || !raw) return null;
+    const k = normVoiceKey(raw);
+    if (!k) return null;
+    if (vpIndex.names[k]) return { key: k, entry: vpIndex.names[k], kind: 'exact' };
+    if (vpIndex.aliases && vpIndex.aliases[k] && vpIndex.names[vpIndex.aliases[k]]) {
+      const t = vpIndex.aliases[k];
+      return { key: t, entry: vpIndex.names[t], kind: 'alias' };
+    }
+    const ns = k.replace(/ /g, '');
+    if (vpNamesByNoSpace[ns] && vpIndex.names[vpNamesByNoSpace[ns]]) {
+      const t = vpNamesByNoSpace[ns];
+      return { key: t, entry: vpIndex.names[t], kind: 'alias' };
+    }
+    const pk = phKey(k);
+    if (pk && vpNamesByPh[pk] && vpIndex.names[vpNamesByPh[pk]]) {
+      const t = vpNamesByPh[pk];
+      return { key: t, entry: vpIndex.names[t], kind: 'phonetic' };
+    }
+    // Closest phonetic / spelling fallback (e.g. uncommon alternative spellings)
+    if (pk.length >= 3) {
+      let bestK = null, bestScore = 99;
+      for (let i = 0; i < vpAllNameKeys.length; i++) {
+        const cand = vpAllNameKeys[i];
+        const cpk = phKey(cand);
+        if (Math.abs(cpk.length - pk.length) > 2) continue;
+        const dPh = levDist(pk, cpk);
+        const dRaw = levDist(ns, cand.replace(/ /g, ''));
+        const d = Math.min(dPh, dRaw);
+        const maxD = pk.length <= 4 ? 1 : 2;
+        if (d <= maxD && (cpk[0] === pk[0] || dPh === 0 || (d === 1 && ns.length >= 4))) {
+          const sc = d * 10 + Math.abs(cpk.length - pk.length);
+          if (sc < bestScore) { bestScore = sc; bestK = cand; }
+        }
+      }
+      if (bestK) return { key: bestK, entry: vpIndex.names[bestK], kind: 'approx' };
+    }
+    return null;
+  };
+
+  function matchPhraseGreedy(rawChunk, endPause) {
+    const k = normVoiceKey(rawChunk);
+    if (!k) return [];
+    if (vpIndex.phrases[k]) return [{ id: 'p:' + k, entry: vpIndex.phrases[k], pause: endPause }];
+    // Handle dynamic coin counts cleanly ("We need 45 more coins" -> "We need more coins")
+    const noCoins = k.replace(/^we need \d+ more coins$/, 'we need more coins');
+    if (noCoins !== k && vpIndex.phrases[noCoins]) {
+      return [{ id: 'p:' + noCoins, entry: vpIndex.phrases[noCoins], pause: endPause }];
+    }
+    const words = k.split(' ');
+    const out = [];
+    let i = 0;
+    while (i < words.length) {
+      let found = null, foundLen = 0;
+      for (let len = Math.min(words.length - i, 18); len >= 1; len--) {
+        const sub = words.slice(i, i + len).join(' ');
+        if (vpIndex.phrases[sub]) { found = sub; foundLen = len; break; }
+      }
+      if (!found) return null;
+      const isLast = i + foundLen >= words.length;
+      out.push({ id: 'p:' + found, entry: vpIndex.phrases[found], pause: isLast ? endPause : 0.01 });
+      i += foundLen;
+    }
+    return out;
+  }
+
+  function resolveVoiceClips(text) {
+    if (!vpIndex || !vpBuf || !A.ctx) return null;
+    const wantedVoice = G.save && G.save.settings && G.save.settings.voiceName;
+    if (wantedVoice) return null; // Parent explicitly selected a specific device voice
+
+    const fullK = normVoiceKey(text);
+    if (vpIndex.phrases[fullK]) return [{ id: 'p:' + fullK, entry: vpIndex.phrases[fullK], pause: 0 }];
+
+    // Collect known dynamic names (driver + 6 friends + any name currently being tested in Studio)
+    const dynNames = [];
+    const pushName = (n) => {
+      const t = (n || '').trim();
+      if (t.length >= 2 && !dynNames.some((x) => x.toLowerCase() === t.toLowerCase())) dynNames.push(t);
+    };
+    if (G.childName) pushName(G.childName());
+    if (G.save && G.save.settings && Array.isArray(G.save.settings.friends)) {
+      G.save.settings.friends.forEach(pushName);
+    }
+    if (G.DEFAULT_FRIENDS) G.DEFAULT_FRIENDS.forEach(pushName);
+    const pInp = document.getElementById('pCharName');
+    const wInp = document.getElementById('wName');
+    if (pInp && pInp.value) pushName(pInp.value);
+    if (wInp && wInp.value) pushName(wInp.value);
+    dynNames.sort((a, b) => b.length - a.length);
+
+    let tagged = text;
+    const tokMap = [];
+    for (let i = 0; i < dynNames.length; i++) {
+      const nm = dynNames[i];
+      const esc = nm.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      const re = new RegExp('(^|[^A-Za-z0-9\\u00C0-\\u024F])(' + esc + ')(?=[^A-Za-z0-9\\u00C0-\\u024F]|$)', 'gi');
+      tagged = tagged.replace(re, (m, pre, word) => {
+        const idx = tokMap.length;
+        tokMap.push(word);
+        return pre + ' @@N' + idx + '@@ ';
+      });
+    }
+
+    // Split into sentences preserving punctuation pauses, then split on name tokens
+    const sents = tagged.split(/(?<=[.!?])\s+/).filter(Boolean);
+    const clips = [];
+    for (let si = 0; si < sents.length; si++) {
+      const parts = sents[si].split(/(@@N\d+@@)/g);
+      for (let pi = 0; pi < parts.length; pi++) {
+        const part = parts[pi];
+        if (!part || !part.trim()) continue;
+        const m = /^@@N(\d+)@@$/.exec(part.trim());
+        const isSentEnd = pi === parts.length - 1 || (pi === parts.length - 2 && !/[a-z0-9]/i.test(parts[pi + 1]));
+        if (m) {
+          const matched = A.matchName(tokMap[+m[1]]);
+          if (!matched) return null; // Unlisted custom name -> fall back cleanly to device TTS
+          clips.push({ id: 'n:' + matched.key, entry: matched.entry, pause: isSentEnd ? 0.1 : 0.01 });
+        } else {
+          const cleaned = part.replace(/^[\s,;:!\.\?]+|[\s,;:]+$/g, '');
+          if (!cleaned) continue;
+          const sub = matchPhraseGreedy(cleaned, isSentEnd ? 0.1 : 0.01);
+          if (!sub) return null;
+          for (const c of sub) clips.push(c);
+        }
+      }
+    }
+    return clips.length ? clips : null;
+  }
+
+  function decodeClip(clip) {
+    if (vpDecoded.has(clip.id)) return Promise.resolve(vpDecoded.get(clip.id));
+    const slice = vpBuf.slice(clip.entry[0], clip.entry[0] + clip.entry[1]);
+    return new Promise((resolve, reject) => {
+      try {
+        const p = A.ctx.decodeAudioData(slice, (buf) => {
+          vpDecoded.set(clip.id, buf);
+          resolve(buf);
+        }, reject);
+        if (p && p.then) p.then((buf) => { vpDecoded.set(clip.id, buf); resolve(buf); }, reject);
+      } catch (e) { reject(e); }
+    });
+  }
+
+  function stopNeuralNow() {
+    if (vpEndTimer) { clearTimeout(vpEndTimer); vpEndTimer = null; }
+    for (const s of vpSources) { try { s.stop(); } catch (e) { /* ignore */ } }
+    vpSources = [];
+  }
+
+  function playNeuralClips(clips, item) {
+    if (!A.ctx) { speakWebNow(item); return; }
+    if (A.ctx.state === 'suspended') { try { A.ctx.resume(); } catch (e) {} }
+    speakingNow = true;
+    duck(true);
+    const playToken = {};
+    A._curPlay = playToken;
+    Promise.all(clips.map(decodeClip)).then((bufs) => {
+      if (A._curPlay !== playToken) return;
+      let t = A.ctx.currentTime + 0.02;
+      vpSources = [];
+      for (let i = 0; i < bufs.length; i++) {
+        const src = A.ctx.createBufferSource();
+        src.buffer = bufs[i];
+        src.connect(A.vox || A.master);
+        src.start(t);
+        vpSources.push(src);
+        t += Math.max(0.06, bufs[i].duration + (clips[i].pause || 0) - 0.025);
+      }
+      const totalMs = Math.max(120, Math.round((t - A.ctx.currentTime) * 1000) + 40);
+      vpEndTimer = setTimeout(() => {
+        if (A._curPlay !== playToken) return;
+        vpSources = [];
+        vpEndTimer = null;
+        if (nextUp) {
+          const nxt = nextUp; nextUp = null;
+          setTimeout(() => dispatchSpeak(nxt), 35);
+        } else {
+          speakingNow = false;
+          duck(false);
+        }
+      }, totalMs);
+    }).catch(() => {
+      if (A._curPlay !== playToken) return;
+      speakingNow = false;
+      speakFallbackNow(item);
+    });
+  }
 
   function scoreWebVoice(v) {
     if (!v || !v.lang || v.lang.toLowerCase().indexOf('en') !== 0) return -9999;
@@ -323,6 +606,8 @@
   G.stopSpeech = function () {
     nextUp = null;
     speakingNow = false;
+    A._curPlay = null;
+    stopNeuralNow();
     if (watchdog) { clearTimeout(watchdog); watchdog = null; }
     A._utts.length = 0;
     duck(false);
@@ -369,7 +654,7 @@
       if (nextUp) {
         const nxt = nextUp;
         nextUp = null;
-        setTimeout(() => speakWebNow(nxt), 40);
+        setTimeout(() => dispatchSpeak(nxt), 40);
       } else {
         speakingNow = false;
         duck(false);
@@ -388,16 +673,8 @@
     }
   }
 
-  G.say = function (text, o) {
-    o = o || {};
-    if (!text) return;
-    if (G.save && G.save.settings && G.save.settings.voice === false) return;
-    const prio = o.priority || 1;
-    const t = performance.now();
-    if (text === lastText && t - lastTime < 1500) return;
-    lastText = text; lastTime = t;
-
-    // Android / Kindle Fire app: native TTS bridge handles non-interrupting smart queue too
+  function speakFallbackNow(item) {
+    const text = item.text, prio = item.prio || 1;
     if (window.AndroidTTS && window.AndroidTTS.speak) {
       try {
         window.AndroidTTS.speak(text, prio);
@@ -407,26 +684,56 @@
       } catch (e) { /* ignore */ }
       return;
     }
+    speakWebNow(item);
+  }
 
-    if (!window.speechSynthesis) return;
-    const ss = window.speechSynthesis;
+  function dispatchSpeak(item) {
+    const clips = resolveVoiceClips(item.text);
+    if (clips && clips.length) {
+      playNeuralClips(clips, item);
+      return;
+    }
+    speakFallbackNow(item);
+  }
+
+  G.say = function (text, o) {
+    o = o || {};
+    if (!text) return;
+    if (G.save && G.save.settings && G.save.settings.voice === false) return;
+    const prio = o.priority || 1;
+    const t = performance.now();
+    if (text === lastText && t - lastTime < 1500) return;
+    lastText = text; lastTime = t;
+
+    const item = { text, o, prio };
+    const clips = resolveVoiceClips(text);
+
     if (o.interrupt) {
       nextUp = null;
+      A._curPlay = null;
+      stopNeuralNow();
       A._utts.length = 0;
       if (watchdog) { clearTimeout(watchdog); watchdog = null; }
-      try { ss.cancel(); } catch (e) { /* ignore */ }
+      if (window.AndroidTTS && window.AndroidTTS.stop) { try { window.AndroidTTS.stop(); } catch (e) {} }
+      if (window.speechSynthesis) { try { window.speechSynthesis.cancel(); } catch (e) {} }
       speakingNow = false;
-      setTimeout(() => speakWebNow({ text, o, prio }), 50);
+      if (clips && clips.length) { playNeuralClips(clips, item); return; }
+      setTimeout(() => speakFallbackNow(item), 40);
       return;
     }
 
-    // If she is currently speaking, let her finish her whole sentence and hold at most 1 next phrase
-    if (speakingNow || ss.speaking) {
+    const deviceSpeaking = (window.AndroidTTS && window.AndroidTTS.isSpeaking && window.AndroidTTS.isSpeaking())
+      || (window.speechSynthesis && window.speechSynthesis.speaking);
+    if (speakingNow || deviceSpeaking) {
       if (!nextUp || prio >= nextUp.prio) {
-        nextUp = { text, o, prio };
+        nextUp = item;
       }
       return;
     }
-    speakWebNow({ text, o, prio });
+    if (clips && clips.length) {
+      playNeuralClips(clips, item);
+      return;
+    }
+    speakFallbackNow(item);
   };
 })();

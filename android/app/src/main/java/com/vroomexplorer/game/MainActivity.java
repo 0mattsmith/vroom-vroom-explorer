@@ -365,8 +365,8 @@ public class MainActivity extends Activity {
 
     private static byte[] downloadBytes(String urlStr) throws IOException {
         HttpURLConnection conn = (HttpURLConnection) new URL(urlStr).openConnection();
-        conn.setConnectTimeout(8000);
-        conn.setReadTimeout(10000);
+        conn.setConnectTimeout(10000);
+        conn.setReadTimeout(25000);
         conn.setUseCaches(false);
         conn.setRequestProperty("Cache-Control", "no-cache");
         conn.setInstanceFollowRedirects(true);
