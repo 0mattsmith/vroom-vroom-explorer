@@ -5,6 +5,7 @@ android/app/src/main/assets/
 android/local.properties
 android/app/*.jks
 .voice_cache/
+.voice_cache_norm/
 dist/
 *.exe
 *.old

@@ -652,8 +652,8 @@
     });
   };
 
-  G.GAME_VERSION = '3.0.0';
-  G.GAME_BUILD = 300;
+  G.GAME_VERSION = '3.1.0';
+  G.GAME_BUILD = 310;
   G.UPDATE_URL = 'https://0mattsmith.github.io/vroom-vroom-explorer/version.json';
 
   G.onUpdateStatus = function (msg, isLink, linkUrl) {

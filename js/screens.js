@@ -110,7 +110,7 @@
   T.up = function (p) { T.ui.up(p); };
 
   // =====================================================================
-  // MAP (16-destination Land -> Sea -> Sky -> Outer Space Endless Loop!)
+  // MAP (Interactive 3D Spinnable Adventure Globe — Land -> Sea -> Sky -> Space!)
   // =====================================================================
   const M = G.MapScene = {};
   const SCENE_COL = {
@@ -119,50 +119,155 @@
     jurassic: '#48b868', safari: '#f4a836', site: '#ffc93c', beach: '#ffe094',
     river: '#48cae4', undersea: '#1d6fa5', sky: '#7fd1ff', space: '#3f2a8c'
   };
-  const LOOP_PTS = [
-    [0.10, 0.42], // 0 town
-    [0.22, 0.38], // 1 farm
-    [0.34, 0.42], // 2 forest
-    [0.46, 0.38], // 3 mud
-    [0.58, 0.42], // 4 dirttrack
-    [0.71, 0.38], // 5 bmx (BMX Dunes)
-    [0.84, 0.42], // 6 monsterhills
-    [0.91, 0.58], // 7 snow
-    [0.77, 0.60], // 8 jurassic
-    [0.62, 0.58], // 9 safari
-    [0.47, 0.60], // 10 site
-    [0.30, 0.60], // 11 beach
-    [0.46, 0.80], // 12 river (Boat Bay)
-    [0.72, 0.80], // 13 undersea
-    [0.74, 0.20], // 14 sky (Sky Clouds)
-    [0.34, 0.20]  // 15 space (Outer Space -> lands back in Town!)
+  // 16 destinations arranged around the full 360° globe (lat, lon in radians, alt = radius multiplier)
+  const GLOBE_COORDS = [
+    { lat:  0.16, lon: 0.00, alt: 1.00 }, // 0 town
+    { lat: -0.22, lon: 0.40, alt: 1.00 }, // 1 farm
+    { lat:  0.22, lon: 0.80, alt: 1.00 }, // 2 forest
+    { lat: -0.22, lon: 1.20, alt: 1.00 }, // 3 mud
+    { lat:  0.20, lon: 1.60, alt: 1.00 }, // 4 dirttrack
+    { lat: -0.24, lon: 2.00, alt: 1.00 }, // 5 bmx
+    { lat:  0.16, lon: 2.40, alt: 1.00 }, // 6 monsterhills
+    { lat:  0.46, lon: 2.80, alt: 1.00 }, // 7 snow (Arctic headland!)
+    { lat: -0.14, lon: 3.18, alt: 1.00 }, // 8 jurassic
+    { lat:  0.24, lon: 3.58, alt: 1.00 }, // 9 safari
+    { lat: -0.22, lon: 3.98, alt: 1.00 }, // 10 site
+    { lat:  0.16, lon: 4.38, alt: 1.00 }, // 11 beach
+    { lat: -0.20, lon: 4.82, alt: 1.00 }, // 12 river (Boat Bay)
+    { lat:  0.18, lon: 5.24, alt: 1.00 }, // 13 undersea
+    { lat:  0.38, lon: 5.64, alt: 1.18 }, // 14 sky (Orbiting Sky Clouds!)
+    { lat: -0.34, lon: 6.00, alt: 1.28 }  // 15 space (Orbiting Outer Space -> loops back to Town!)
   ];
+  // Cartoon continents & biome patches wrapping around the planet
+  const CONTINENTS = [
+    // Green Countryside & Forest continent (Town, Farm, Forest)
+    { lat: 0.02, lon: 0.40, rLat: 0.50, rLon: 0.68, col: '#6fd05c', shore: '#f4d993', wob: 0.14, ph: 1.1 },
+    // Mud & Canyon Dunes continent (Mud, Dirt Track, BMX, Monster Hills)
+    { lat: -0.02, lon: 1.78, rLat: 0.52, rLon: 0.78, col: '#d89b56', shore: '#f2ce85', wob: 0.16, ph: 2.3 },
+    { lat: 0.14, lon: 2.15, rLat: 0.28, rLon: 0.40, col: '#e37b4b', shore: null, wob: 0.12, ph: 4.1 },
+    { lat: -0.20, lon: 1.22, rLat: 0.22, rLon: 0.28, col: '#9b7346', shore: null, wob: 0.10, ph: 0.7 },
+    // Emerald Jungle, Golden Safari, Building Site & Sandy Beach continent
+    { lat: 0.02, lon: 3.74, rLat: 0.50, rLon: 0.82, col: '#58be64', shore: '#f7df99', wob: 0.15, ph: 3.4 },
+    { lat: 0.16, lon: 3.68, rLat: 0.28, rLon: 0.40, col: '#f2b84b', shore: null, wob: 0.12, ph: 5.2 },
+    { lat: -0.14, lon: 3.18, rLat: 0.26, rLon: 0.34, col: '#389e56', shore: null, wob: 0.12, ph: 2.9 },
+    // Snowy Arctic Cap (North Pole + Snow biome peninsula)
+    { lat: 0.92, lon: 2.80, rLat: 0.42, rLon: 1.60, col: '#edf8ff', shore: '#c9e8ff', wob: 0.08, ph: 1.5 },
+    { lat: 0.54, lon: 2.80, rLat: 0.26, rLon: 0.42, col: '#edf8ff', shore: '#c9e8ff', wob: 0.12, ph: 0.4 },
+    // Snowy South Pole ice shelf
+    { lat: -1.15, lon: 1.0, rLat: 0.32, rLon: 2.20, col: '#e4f5ff', shore: null, wob: 0.06, ph: 2.0 },
+    // Deep ocean lagoon under Boat Bay & Under the Sea
+    { lat: 0.02, lon: 5.05, rLat: 0.42, rLon: 0.50, col: 'rgba(10,64,132,0.34)', shore: null, wob: 0.10, ph: 4.7 }
+  ];
+
+  function wrapAngle(a) {
+    a = a % (Math.PI * 2);
+    return a < 0 ? a + Math.PI * 2 : a;
+  }
+  function shortestAngleDiff(from, to) {
+    let d = (to - from) % (Math.PI * 2);
+    if (d > Math.PI) d -= Math.PI * 2;
+    if (d < -Math.PI) d += Math.PI * 2;
+    return d;
+  }
+
+  M.proj = function (lat, lon, alt) {
+    const dLon = lon - M.rotLon;
+    const r = M.R * (alt || 1);
+    const cl = Math.cos(lat);
+    const x3 = cl * Math.sin(dLon);
+    const y0 = Math.sin(lat);
+    const z0 = cl * Math.cos(dLon);
+    const ct = Math.cos(M.rotLat), st = Math.sin(M.rotLat);
+    const y3 = y0 * ct - z0 * st;
+    const z3 = y0 * st + z0 * ct;
+    return { x: M.cx + x3 * r, y: M.cy - y3 * r, z: z3, x3, y3 };
+  };
+  M.setRot = function (lon, lat) {
+    M.rotLon = wrapAngle(lon);
+    M.rotLat = G.clamp(lat || 0, -0.45, 0.45);
+    M.velLon = 0; M.velLat = 0;
+  };
+
   M.enter = function () {
     M.ui = new G.UI(); M.going = null; M.parts = new G.Particles();
+    M.drag = null; M.velLon = 0; M.velLat = 0; M.spinDir = 0; M.touched = false;
     M.ui.add({ x: 54, y: 50, r: 36, draw: (c, b) => { G.circ(c, b.x, b.y, b.r, '#9b5de5'); G.Art.icon(c, 'back', b.x - 2, b.y, 40); }, onTap: () => G.setScene(G.Title) });
-    M.garageBtn = M.ui.add({ x: 0, y: 0, r: 56, draw: (c, b) => { G.circ(c, b.x, b.y, b.r, '#ff8c1a'); G.Art.icon(c, 'wrench', b.x, b.y, 60, { bg: '#ff8c1a' }); }, onTap: () => G.setScene(G.Garage) });
+    M.garageBtn = M.ui.add({ x: 0, y: 0, r: 54, draw: (c, b) => { G.circ(c, b.x, b.y + 4, b.r, '#c9650b'); G.circ(c, b.x, b.y, b.r, '#ff8c1a'); G.Art.icon(c, 'wrench', b.x, b.y, 58, { bg: '#ff8c1a' }); }, onTap: () => G.setScene(G.Garage) });
+    // Big kid-friendly left/right globe spin paddles
+    M.spinL = M.ui.add({ x: 0, y: 0, r: 44,
+      draw: (c, b) => {
+        G.circ(c, b.x, b.y + 4, b.r, 'rgba(35,18,82,0.5)');
+        G.circ(c, b.x, b.y, b.r, b.pressed ? '#ffd23f' : 'rgba(255,255,255,0.24)', 'rgba(255,255,255,0.85)', 4);
+        G.poly(c, [b.x - 16, b.y, b.x + 11, b.y - 17, b.x + 11, b.y + 17], b.pressed ? '#5a3fa0' : '#fff');
+      },
+      onDown: () => { M.touched = true; M.spinDir = -1; G.audio.click(); },
+      onUp: () => { if (M.spinDir === -1) { M.spinDir = 0; M.velLon = -1.15; } }
+    });
+    M.spinR = M.ui.add({ x: 0, y: 0, r: 44,
+      draw: (c, b) => {
+        G.circ(c, b.x, b.y + 4, b.r, 'rgba(35,18,82,0.5)');
+        G.circ(c, b.x, b.y, b.r, b.pressed ? '#ffd23f' : 'rgba(255,255,255,0.24)', 'rgba(255,255,255,0.85)', 4);
+        G.poly(c, [b.x + 16, b.y, b.x - 11, b.y - 17, b.x - 11, b.y + 17], b.pressed ? '#5a3fa0' : '#fff');
+      },
+      onDown: () => { M.touched = true; M.spinDir = 1; G.audio.click(); },
+      onUp: () => { if (M.spinDir === 1) { M.spinDir = 0; M.velLon = 1.15; } }
+    });
     M.layout();
     const i = Math.max(0, G.SCENES.findIndex((s) => s.id === G.save.lastScene));
     M.activeNode = M.nodes[i] || M.nodes[0];
-    M.carPos = { x: M.activeNode.x, y: M.activeNode.y };
+    M.rotLon = wrapAngle(M.activeNode.lon);
+    M.rotLat = G.clamp(M.activeNode.lat * 0.45, -0.32, 0.32);
   };
   M.layout = function () {
     if (!M.ui) return;
+    M.cx = G.W / 2;
+    M.cy = G.H * 0.545;
+    M.R = Math.min(G.W * 0.275, G.H * 0.375);
+    M.nodeR = Math.min(44, M.R * 0.165);
     M.garageBtn.x = 76; M.garageBtn.y = G.H - 76;
-    M.nodeR = Math.min(35, G.W * 0.029);
+    const padX = Math.max(76, M.cx - M.R - 92);
+    M.spinL.x = padX; M.spinL.y = M.cy;
+    M.spinR.x = G.W - padX; M.spinR.y = M.cy;
     M.nodes = G.SCENES.map((s, i) => {
-      const pt = LOOP_PTS[i % LOOP_PTS.length];
-      return { s, x: pt[0] * G.W, y: pt[1] * G.H };
+      const c = GLOBE_COORDS[i % GLOBE_COORDS.length];
+      return { s, idx: i, lat: c.lat, lon: c.lon, alt: c.alt };
     });
+    if (M.activeNode) M.activeNode = M.nodes[M.activeNode.idx] || M.nodes[0];
   };
   M.update = function (dt) {
     M.ui.update(dt); M.parts.update(dt);
     if (M.going) {
       M.going.t += dt;
-      const e = G.easeInOut(Math.min(1, M.going.t / 0.85));
-      M.carPos.x = G.lerp(M.going.x0, M.going.node.x, e); M.carPos.y = G.lerp(M.going.y0, M.going.node.y, e);
-      if (e > 0.5) M.activeNode = M.going.node;
-      if (M.going.t > 1.1) G.setScene(G.Play, M.going.node.s.id);
+      const e = G.easeInOut(Math.min(1, M.going.t / 0.72));
+      M.rotLon = wrapAngle(M.going.lon0 + M.going.dLon * e);
+      M.rotLat = G.lerp(M.going.lat0, M.going.lat1, e);
+      if (e > 0.35) M.activeNode = M.going.node;
+      if (M.going.t > 1.02) G.setScene(G.Play, M.going.node.s.id);
+      return;
+    }
+    // Hold-to-spin paddles & PC arrow keys
+    let keyLon = M.spinDir * 1.85;
+    let keyLat = 0;
+    if (G.keys) {
+      if (G.keys.ArrowRight) { keyLon += 1.85; M.touched = true; }
+      if (G.keys.ArrowLeft)  { keyLon -= 1.85; M.touched = true; }
+      if (G.keys.ArrowUp)    { keyLat += 1.15; M.touched = true; }
+      if (G.keys.ArrowDown)  { keyLat -= 1.15; M.touched = true; }
+    }
+    if (keyLon !== 0 || keyLat !== 0) {
+      M.rotLon = wrapAngle(M.rotLon + keyLon * dt);
+      M.rotLat = G.clamp(M.rotLat + keyLat * dt, -0.45, 0.45);
+      M.velLon = keyLon * 0.4;
+      M.velLat = keyLat * 0.3;
+    } else if (!M.drag) {
+      // Smooth flick inertia
+      M.rotLon = wrapAngle(M.rotLon + M.velLon * dt);
+      M.rotLat = G.clamp(M.rotLat + M.velLat * dt, -0.45, 0.45);
+      const damp = Math.exp(-dt * 4.2);
+      M.velLon *= damp;
+      M.velLat *= damp;
+      if (Math.abs(M.velLon) < 0.005) M.velLon = 0;
+      if (Math.abs(M.velLat) < 0.005) M.velLat = 0;
     }
   };
   function sceneIcon(ctx, id, x, y, r) {
@@ -245,99 +350,271 @@
     }
     ctx.restore();
   }
-  function strokeCurve(ctx, pts) {
-    ctx.beginPath(); ctx.moveTo(pts[0].x, pts[0].y);
+  function drawContinent(ctx, c) {
+    const N = 22, pts = [];
+    let frontCount = 0;
+    for (let i = 0; i < N; i++) {
+      const a = (i / N) * Math.PI * 2;
+      const w = 1 + Math.sin(a * 3 + c.ph) * c.wob + Math.cos(a * 2 - c.ph) * (c.wob * 0.65);
+      const lat = G.clamp(c.lat + Math.sin(a) * c.rLat * w, -1.48, 1.48);
+      const lon = c.lon + Math.cos(a) * c.rLon * w;
+      const p = M.proj(lat, lon, 1);
+      if (p.z > 0.01) frontCount++;
+      let x = p.x, y = p.y;
+      // Gently hug the sphere horizon for vertices wrapping around the back edge
+      if (p.z < 0) {
+        const len = Math.hypot(p.x3, p.y3) || 1;
+        x = M.cx + (p.x3 / len) * (M.R + 4);
+        y = M.cy - (p.y3 / len) * (M.R + 4);
+      }
+      pts.push([x, y]);
+    }
+    if (frontCount < 2) return;
+    ctx.beginPath();
+    ctx.moveTo(pts[0][0], pts[0][1]);
     for (let i = 1; i < pts.length; i++) {
-      const a = pts[i - 1], b = pts[i];
-      const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
-      ctx.quadraticCurveTo(a.x * 0.5 + mx * 0.5, a.y * 0.5 + my * 0.5, b.x, b.y);
+      const prev = pts[i - 1], cur = pts[i];
+      ctx.quadraticCurveTo(prev[0], prev[1], (prev[0] + cur[0]) / 2, (prev[1] + cur[1]) / 2);
+    }
+    ctx.closePath();
+    if (c.shore) { ctx.strokeStyle = c.shore; ctx.lineWidth = 14; ctx.lineJoin = 'round'; ctx.stroke(); }
+    ctx.fillStyle = c.col; ctx.fill();
+  }
+  function drawArcSeg(ctx, a, b, style, frontOnly) {
+    const steps = 10;
+    const dLon = shortestAngleDiff(a.lon, b.lon);
+    const pts = [];
+    for (let s = 0; s <= steps; s++) {
+      const t = s / steps;
+      const lat = G.lerp(a.lat, b.lat, t);
+      const lon = a.lon + dLon * t;
+      const alt = G.lerp(a.alt, b.alt, t) + (style === 'orbit' ? Math.sin(t * Math.PI) * 0.04 : 0);
+      pts.push(M.proj(lat, lon, alt));
+    }
+    // Draw connected sub-runs that are visible on the desired hemisphere
+    let run = [];
+    const flush = () => {
+      if (run.length < 2) { run = []; return; }
+      ctx.beginPath();
+      ctx.moveTo(run[0].x, run[0].y);
+      for (let k = 1; k < run.length; k++) ctx.lineTo(run[k].x, run[k].y);
+      ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+      if (style === 'road') {
+        ctx.strokeStyle = '#7a6654'; ctx.lineWidth = 16; ctx.stroke();
+        ctx.strokeStyle = '#a6927b'; ctx.lineWidth = 11; ctx.stroke();
+        ctx.setLineDash([8, 8]); ctx.strokeStyle = '#fff'; ctx.lineWidth = 2.5; ctx.stroke(); ctx.setLineDash([]);
+      } else if (style === 'sea') {
+        ctx.strokeStyle = 'rgba(10,74,136,0.55)'; ctx.lineWidth = 15; ctx.stroke();
+        ctx.strokeStyle = '#4ad0f5'; ctx.lineWidth = 10; ctx.stroke();
+        ctx.setLineDash([7, 9]); ctx.lineDashOffset = -G.time * 24;
+        ctx.strokeStyle = 'rgba(255,255,255,0.9)'; ctx.lineWidth = 2.5; ctx.stroke();
+        ctx.setLineDash([]); ctx.lineDashOffset = 0;
+      } else {
+        ctx.setLineDash([9, 11]); ctx.lineDashOffset = -G.time * 28;
+        ctx.strokeStyle = frontOnly ? '#ffe680' : 'rgba(255,230,128,0.4)';
+        ctx.lineWidth = frontOnly ? 5 : 4; ctx.stroke();
+        ctx.setLineDash([]); ctx.lineDashOffset = 0;
+      }
+      run = [];
+    };
+    for (const p of pts) {
+      const ok = frontOnly ? (p.z > -0.02) : (p.z <= 0.02);
+      if (ok) run.push(p);
+      else flush();
+    }
+    flush();
+  }
+  function drawPin(ctx, item) {
+    const n = item.n, p = item.p;
+    const isOrbit = n.alt > 1.01;
+    const zNorm = G.clamp((p.z + (isOrbit ? 0.35 : 0.0)) / (isOrbit ? 1.35 : 1.0), 0, 1);
+    const alpha = isOrbit ? G.clamp((p.z + 0.35) * 2.0, 0.22, 1) : G.clamp((p.z - 0.09) * 5.2, 0, 1);
+    if (alpha <= 0.02) return;
+    const sc = 0.56 + 0.52 * zNorm;
+    const r = M.nodeR * sc;
+    const done = G.save.done[n.s.id];
+    const isActive = M.activeNode && M.activeNode.idx === n.idx;
+    const pul = (M.going && M.going.node === n) ? (1 + Math.sin(G.time * 12) * 0.08) : (isActive ? (1 + Math.sin(G.time * 4) * 0.035) : 1);
+
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    // Soft orbit cloud/halo under floating Sky & Space pins
+    if (isOrbit && p.z > -0.2) {
+      const surf = M.proj(n.lat, n.lon, 1.0);
+      G.line(ctx, surf.x, surf.y, p.x, p.y, n.s.id === 'sky' ? 'rgba(255,255,255,0.45)' : 'rgba(255,230,128,0.45)', 3);
+      if (n.s.id === 'sky') {
+        G.circ(ctx, p.x - r * 0.65, p.y + r * 0.55, r * 0.38, 'rgba(255,255,255,0.72)');
+        G.circ(ctx, p.x + r * 0.62, p.y + r * 0.50, r * 0.34, 'rgba(255,255,255,0.72)');
+      }
+    }
+    ctx.translate(p.x, p.y);
+    ctx.scale(pul, pul);
+    G.circ(ctx, 0, 5 * sc, r, 'rgba(10,12,42,0.32)');
+    G.circ(ctx, 0, 0, r + (isActive ? 4 : 0), isActive ? '#ffd23f' : '#ffffff');
+    G.circ(ctx, 0, 0, r - 4 * sc, SCENE_COL[n.s.id] || '#ff9f68');
+    sceneIcon(ctx, n.s.id, 0, 0, r * 0.88);
+    if (done) G.Art.star(ctx, r * 0.76, -r * 0.76, 15 * sc);
+    ctx.restore();
+
+    // Name pill (crisp & readable for front pins only)
+    if (p.z > 0.16) {
+      ctx.save();
+      ctx.globalAlpha = G.clamp((p.z - 0.16) * 4.5, 0, 1);
+      const nm = n.s.name.toUpperCase();
+      const fSize = Math.max(11, Math.round((nm.length > 10 ? 13 : 15) * sc));
+      const pillH = Math.round(24 * sc);
+      const pillW = Math.max(Math.round(82 * sc), Math.round((nm.length * fSize * 0.66) + 22 * sc));
+      G.fillRR(ctx, p.x - pillW / 2, p.y + r + 4, pillW, pillH, pillH / 2, 'rgba(28,16,68,0.82)', isActive ? '#ffd23f' : 'rgba(255,255,255,0.35)', isActive ? 2.5 : 1.5);
+      G.txt(ctx, nm, p.x, p.y + r + 4 + pillH / 2 + 1, fSize, '#ffffff');
+      ctx.restore();
     }
   }
   M.draw = function (ctx) {
-    // 3-tier vertical backdrop: Outer Space -> Sky Clouds -> Adventure Island & Sparkling Sea!
-    const g = ctx.createLinearGradient(0, 0, 0, G.H);
-    g.addColorStop(0, '#140c38');
-    g.addColorStop(0.18, '#283682');
-    g.addColorStop(0.30, '#4bbef5');
-    g.addColorStop(0.68, '#2da2e8');
-    g.addColorStop(1, '#1264a8');
-    ctx.fillStyle = g; ctx.fillRect(0, 0, G.W, G.H);
-    stars(ctx, 32, 11);
-    // Fluffy cloud bank along Sky tier
-    for (let x = 80; x < G.W; x += 170) G.circ(ctx, x, G.H * 0.27, 40, 'rgba(255,255,255,0.45)');
-    // Sparkling ocean ripples at bottom
-    for (let i = 0; i < 18; i++) {
-      const r = G.rng(i * 13 + 3);
-      const wx = r() * G.W, wy = G.H * 0.72 + r() * (G.H * 0.24) + Math.sin(G.time * 2 + i) * 3;
-      G.line(ctx, wx, wy, wx + 28, wy, 'rgba(255,255,255,0.32)', 3);
+    // 1. Starry outer-space twilight backdrop
+    const bg = ctx.createLinearGradient(0, 0, 0, G.H);
+    bg.addColorStop(0, '#0c072a');
+    bg.addColorStop(0.5, '#1b1452');
+    bg.addColorStop(1, '#12245e');
+    ctx.fillStyle = bg; ctx.fillRect(0, 0, G.W, G.H);
+    // Twinkling starfield across whole sky
+    const sr = G.rng(17);
+    for (let i = 0; i < 64; i++) {
+      const x = sr() * G.W, y = sr() * G.H, s = 1.6 + sr() * 3.2;
+      const tw = 0.4 + Math.sin(G.time * 2.2 + i * 1.7) * 0.6;
+      ctx.globalAlpha = 0.35 + tw * 0.55;
+      G.starPath(ctx, x, y, s * 1.5, s * 0.55, 4); ctx.fillStyle = i % 5 === 0 ? '#ffe89c' : '#fff'; ctx.fill();
     }
-    // Lush Adventure Island occupying the middle tier (Town .. Beach)
+    ctx.globalAlpha = 1;
+    // Cute crescent moon (top-left) & ringed cartoon Saturn (top-right)
+    const mx = G.W * 0.14, my = 128;
+    G.circ(ctx, mx, my, 36, '#fff0a6');
+    G.circ(ctx, mx + 14, my - 8, 32, '#130c3b');
+    const sx = G.W * 0.86, sy = 148;
+    G.ell(ctx, sx, sy, 54, 13, null, '#ffd27d', 6, -0.25);
+    G.circ(ctx, sx, sy, 28, '#f4a261');
+    G.ell(ctx, sx - 6, sy - 6, 12, 6, 'rgba(255,255,255,0.28)', null, 0, -0.3);
+
+    // 2. Soft atmospheric halo around Earth
+    const halo = ctx.createRadialGradient(M.cx, M.cy, M.R * 0.90, M.cx, M.cy, M.R * 1.26);
+    halo.addColorStop(0, 'rgba(105,215,255,0.42)');
+    halo.addColorStop(0.55, 'rgba(70,175,255,0.16)');
+    halo.addColorStop(1, 'rgba(70,175,255,0)');
+    ctx.fillStyle = halo;
+    ctx.beginPath(); ctx.arc(M.cx, M.cy, M.R * 1.26, 0, Math.PI * 2); ctx.fill();
+
+    // Project all 16 nodes once this frame
+    const projected = M.nodes.map((n) => ({ n, p: M.proj(n.lat, n.lon, n.alt) }));
+
+    // 3. Behind-planet orbiting paths & pins (when Sky or Space spins behind Earth!)
+    for (let i = 13; i < 16; i++) {
+      drawArcSeg(ctx, M.nodes[i], M.nodes[(i + 1) % 16], 'orbit', false);
+    }
+    projected
+      .filter((it) => it.n.alt > 1.01 && it.p.z <= 0)
+      .sort((a, b) => a.p.z - b.p.z)
+      .forEach((it) => drawPin(ctx, it));
+
+    // 4. The 3D Cartoon Planet Earth Sphere (clipped)
     ctx.save();
-    G.rr(ctx, G.W * 0.05, G.H * 0.30, G.W * 0.91, G.H * 0.38, 90);
-    ctx.fillStyle = '#f4d993'; ctx.fill();
-    ctx.lineWidth = 14; ctx.strokeStyle = '#f4d993'; ctx.stroke();
-    ctx.fillStyle = '#79cf63'; ctx.fill();
-    ctx.restore();
-    // Biome tint patches on the island (canyon, snow, jungle, safari)
-    G.ell(ctx, G.W * 0.82, G.H * 0.40, 110, 48, 'rgba(232,138,85,0.45)');
-    G.ell(ctx, G.W * 0.90, G.H * 0.56, 80, 48, 'rgba(235,247,255,0.65)');
-    G.ell(ctx, G.W * 0.77, G.H * 0.59, 95, 44, 'rgba(42,145,74,0.45)');
-    G.ell(ctx, G.W * 0.62, G.H * 0.58, 95, 44, 'rgba(240,175,65,0.45)');
-    G.ell(ctx, G.W * 0.68, G.H * 0.80, 140, 56, 'rgba(10,58,110,0.42)');
+    ctx.beginPath(); ctx.arc(M.cx, M.cy, M.R, 0, Math.PI * 2); ctx.clip();
+    // Sparkling ocean radial gradient
+    const og = ctx.createRadialGradient(M.cx - M.R * 0.34, M.cy - M.R * 0.34, M.R * 0.08, M.cx, M.cy, M.R * 1.08);
+    og.addColorStop(0, '#62dcff');
+    og.addColorStop(0.52, '#299de8');
+    og.addColorStop(1, '#125ba0');
+    ctx.fillStyle = og; ctx.fillRect(M.cx - M.R, M.cy - M.R, M.R * 2, M.R * 2);
 
-    const nd = M.nodes;
-    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-    // 1. Land road (0..11: Town -> Beach)
-    strokeCurve(ctx, nd.slice(0, 12));
-    ctx.strokeStyle = '#8d7a66'; ctx.lineWidth = 28; ctx.stroke();
-    ctx.strokeStyle = '#a8957f'; ctx.lineWidth = 22; ctx.stroke();
-    ctx.setLineDash([12, 12]); ctx.strokeStyle = '#fff'; ctx.lineWidth = 3.5; ctx.stroke(); ctx.setLineDash([]);
-
-    // 2. Sea & Deep Sea waterway (11..13: Beach -> Boat Bay -> Under the Sea)
-    strokeCurve(ctx, [nd[11], nd[12], nd[13]]);
-    ctx.strokeStyle = 'rgba(16,92,158,0.55)'; ctx.lineWidth = 26; ctx.stroke();
-    ctx.strokeStyle = '#4ad0f5'; ctx.lineWidth = 18; ctx.stroke();
-    ctx.setLineDash([10, 12]); ctx.lineDashOffset = -G.time * 26;
-    ctx.strokeStyle = 'rgba(255,255,255,0.85)'; ctx.lineWidth = 3.5; ctx.stroke();
-    ctx.setLineDash([]); ctx.lineDashOffset = 0;
-
-    // 3. Sky & Outer Space flight path (13 Undersea -> up outer right -> 14 Sky -> 15 Space -> down into 0 Town!)
-    ctx.beginPath();
-    ctx.moveTo(nd[13].x, nd[13].y);
-    ctx.bezierCurveTo(G.W * 0.98, G.H * 0.80, G.W * 0.98, G.H * 0.20, nd[14].x, nd[14].y);
-    ctx.lineTo(nd[15].x, nd[15].y);
-    ctx.quadraticCurveTo(G.W * 0.12, G.H * 0.20, nd[0].x, nd[0].y);
-    ctx.setLineDash([12, 14]); ctx.lineDashOffset = -G.time * 32;
-    ctx.strokeStyle = '#ffe680'; ctx.lineWidth = 6; ctx.stroke();
-    ctx.setLineDash([]); ctx.lineDashOffset = 0;
-
-    // Nodes
-    for (const n of nd) {
-      const r = M.nodeR, done = G.save.done[n.s.id];
-      const pul = M.going && M.going.node === n ? 1 + Math.sin(G.time * 10) * 0.07 : 1;
-      ctx.save(); ctx.translate(n.x, n.y); ctx.scale(pul, pul);
-      G.circ(ctx, 0, 4, r, 'rgba(0,0,0,0.2)');
-      G.circ(ctx, 0, 0, r, '#fff');
-      G.circ(ctx, 0, 0, r - 4, SCENE_COL[n.s.id] || '#ff9f68');
-      sceneIcon(ctx, n.s.id, 0, 0, r * 0.88);
-      if (done) G.Art.star(ctx, r * 0.74, -r * 0.74, 14);
-      ctx.restore();
-      const nm = n.s.name.toUpperCase();
-      const pillW = Math.max(84, Math.min(132, nm.length * 9 + 20));
-      G.fillRR(ctx, n.x - pillW / 2, n.y + r + 3, pillW, 24, 12, 'rgba(35,20,75,0.74)');
-      G.txt(ctx, nm, n.x, n.y + r + 15, nm.length > 10 ? 12 : 14, '#fff');
+    // Subtle rotating lat/lon globe lines so the spin feels super tactile
+    ctx.strokeStyle = 'rgba(255,255,255,0.11)'; ctx.lineWidth = 2;
+    for (let lat = -0.8; lat <= 0.81; lat += 0.4) {
+      ctx.beginPath(); let pen = false;
+      for (let k = 0; k <= 36; k++) {
+        const p = M.proj(lat, (k / 36) * Math.PI * 2, 1);
+        if (p.z > 0) { if (!pen) { ctx.moveTo(p.x, p.y); pen = true; } else ctx.lineTo(p.x, p.y); }
+        else pen = false;
+      }
+      ctx.stroke();
+    }
+    for (let li = 0; li < 8; li++) {
+      const lon = (li / 8) * Math.PI * 2;
+      ctx.beginPath(); let pen = false;
+      for (let k = -12; k <= 12; k++) {
+        const p = M.proj((k / 12) * 1.45, lon, 1);
+        if (p.z > 0) { if (!pen) { ctx.moveTo(p.x, p.y); pen = true; } else ctx.lineTo(p.x, p.y); }
+        else pen = false;
+      }
+      ctx.stroke();
     }
 
-    // Player's vehicle on the active map node
-    const an = M.activeNode || nd[0];
-    const vid = G.Play && G.Play.pickVehicleForScene ? G.Play.pickVehicleForScene(an.s) : G.save.vehicle;
-    const bounce = Math.sin(G.time * 6) * 3;
-    G.drawVehicle(ctx, vid, M.carPos.x, M.carPos.y - M.nodeR + 10 + bounce, {
-      color: G.vehicleColour(vid), skin: G.vehicleSkin(vid), tyre: G.save.tyre, size: G.save.size, wheelA: G.time * 3,
-      look: G.PLAYER_LOOK, helmet: G.VEHICLES[vid].helmet, helmetColor: '#ffd23f', passengers: []
-    }, 0.36);
+    // Rotating biome continents
+    for (const c of CONTINENTS) drawContinent(ctx, c);
 
-    G.txt(ctx, 'WHERE TO?', G.W / 2, 42, 38, '#fff', { stroke: 'rgba(15,10,45,0.55)', lw: 7 });
+    // Cute white wave sparkles in the Boat Bay / Undersea ocean
+    for (let wi = 0; wi < 6; wi++) {
+      const wp = M.proj(-0.28 + (wi % 3) * 0.24, 4.70 + Math.floor(wi / 3) * 0.56 + Math.sin(G.time + wi) * 0.02, 1);
+      if (wp.z > 0.15) G.line(ctx, wp.x - 10, wp.y, wp.x + 10, wp.y, 'rgba(255,255,255,0.45)', 3);
+    }
+
+    // Soft floating cartoon clouds drifting around the globe atmosphere
+    for (let ci = 0; ci < 7; ci++) {
+      const cp = M.proj(-0.45 + (ci % 4) * 0.32, wrapAngle(ci * 0.92 + G.time * 0.05), 1.0);
+      if (cp.z > 0.15) {
+        const cs = 0.5 + 0.5 * cp.z;
+        ctx.globalAlpha = 0.35 * cp.z;
+        G.circ(ctx, cp.x - 10 * cs, cp.y, 12 * cs, '#fff');
+        G.circ(ctx, cp.x + 8 * cs, cp.y - 2 * cs, 10 * cs, '#fff');
+        G.circ(ctx, cp.x, cp.y - 5 * cs, 11 * cs, '#fff');
+        ctx.globalAlpha = 1;
+      }
+    }
+
+    // 3D sphere shading: sunny top-left gloss & soft twilight bottom-right shadow
+    const sh = ctx.createRadialGradient(M.cx - M.R * 0.36, M.cy - M.R * 0.36, M.R * 0.18, M.cx, M.cy, M.R * 1.04);
+    sh.addColorStop(0, 'rgba(255,255,255,0.22)');
+    sh.addColorStop(0.55, 'rgba(255,255,255,0)');
+    sh.addColorStop(0.84, 'rgba(12,18,64,0.18)');
+    sh.addColorStop(1, 'rgba(10,12,48,0.44)');
+    ctx.fillStyle = sh; ctx.fillRect(M.cx - M.R, M.cy - M.R, M.R * 2, M.R * 2);
+    ctx.restore();
+
+    // Glowing planet rim stroke
+    G.circ(ctx, M.cx, M.cy, M.R, null, 'rgba(175,236,255,0.62)', 4.5);
+
+    // 5. Front-hemisphere connecting paths (Road -> Sea -> Orbit)
+    for (let i = 0; i < 16; i++) {
+      const style = i < 11 ? 'road' : i < 13 ? 'sea' : 'orbit';
+      drawArcSeg(ctx, M.nodes[i], M.nodes[(i + 1) % 16], style, true);
+    }
+
+    // 6. Front-hemisphere destination pins (depth-sorted back-to-front!)
+    M.frontPins = projected
+      .filter((it) => (it.n.alt > 1.01 ? it.p.z > 0 : it.p.z > 0.09))
+      .sort((a, b) => a.p.z - b.p.z);
+    for (const it of M.frontPins) drawPin(ctx, it);
+
+    // 7. Player's current vehicle riding on top of the active node (when front-facing!)
+    const an = M.activeNode || M.nodes[0];
+    const ap = M.proj(an.lat, an.lon, an.alt);
+    if (ap.z > 0.08) {
+      const vid = G.Play && G.Play.pickVehicleForScene ? G.Play.pickVehicleForScene(an.s) : G.save.vehicle;
+      const sc = 0.56 + 0.52 * G.clamp(ap.z, 0, 1);
+      const r = M.nodeR * sc;
+      const bounce = Math.sin(G.time * 6) * 3;
+      ctx.save();
+      ctx.globalAlpha = G.clamp((ap.z - 0.08) * 5, 0, 1);
+      G.drawVehicle(ctx, vid, ap.x, ap.y - r + 10 * sc + bounce, {
+        color: G.vehicleColour(vid), skin: G.vehicleSkin(vid), tyre: G.save.tyre, size: G.save.size, wheelA: G.time * 3,
+        look: G.PLAYER_LOOK, helmet: G.VEHICLES[vid].helmet, helmetColor: '#ffd23f', passengers: []
+      }, 0.36 * sc);
+      ctx.restore();
+    }
+
+    // 8. Title, subtle Spin hint, Coin Pill & UI Controls
+    G.txt(ctx, 'WHERE TO?', G.W / 2, 38, 38, '#fff', { stroke: 'rgba(15,10,45,0.65)', lw: 7 });
+    const hintAlpha = M.touched ? 0.55 : (0.75 + Math.sin(G.time * 4) * 0.25);
+    ctx.save(); ctx.globalAlpha = hintAlpha;
+    G.txt(ctx, '◀  SPIN THE GLOBE!  ▶', G.W / 2, 72, 18, '#ffe680', { stroke: 'rgba(15,10,45,0.6)', lw: 4 });
+    ctx.restore();
     coinPill(ctx, G.save.coins);
     M.ui.draw(ctx);
     M.parts.draw(ctx);
@@ -345,16 +622,48 @@
   M.down = function (p) {
     if (M.going) return;
     if (M.ui.down(p)) return;
-    for (const n of M.nodes) {
-      if (G.dist(p.x, p.y, n.x, n.y) < M.nodeR + 14) {
-        G.audio.ding(); G.say(n.s.name + '!');
-        M.going = { node: n, t: 0, x0: M.carPos.x, y0: M.carPos.y };
-        M.parts.burst(n.x, n.y, 16, { shape: 'star', colors: ['#ffd23f', '#fff'], speed: 260, size: 10, g: 200 });
-        return;
+    M.drag = { id: p.id, x: p.x, y: p.y, t: G.time };
+    M.velLon = 0; M.velLat = 0;
+  };
+  M.move = function (p) {
+    if (!M.drag || M.drag.id !== p.id || M.going) return;
+    const dx = p.x - M.drag.x, dy = p.y - M.drag.y;
+    const dt = Math.max(0.008, G.time - M.drag.t);
+    M.drag.x = p.x; M.drag.y = p.y; M.drag.t = G.time;
+    if (p.moved > 6) M.touched = true;
+    const dLon = -dx / (M.R * 0.92);
+    const dLat = dy / (M.R * 1.12);
+    M.rotLon = wrapAngle(M.rotLon + dLon);
+    M.rotLat = G.clamp(M.rotLat + dLat, -0.45, 0.45);
+    M.velLon = G.clamp(dLon / dt, -5.5, 5.5);
+    M.velLat = G.clamp(dLat / dt, -2.5, 2.5);
+  };
+  M.up = function (p) {
+    if (M.ui.up(p)) return;
+    if (M.drag && M.drag.id === p.id) {
+      M.drag = null;
+      // Only treat as a destination tap if the finger/mouse didn't drag-spin the globe
+      if (p.moved <= 14 && !M.going && M.frontPins) {
+        for (let i = M.frontPins.length - 1; i >= 0; i--) {
+          const it = M.frontPins[i];
+          if (it.p.z < 0.14 && it.n.alt <= 1.01) continue;
+          const sc = 0.56 + 0.52 * G.clamp(it.p.z, 0, 1);
+          const hitR = M.nodeR * sc + 16;
+          if (G.dist(p.x, p.y, it.p.x, it.p.y) < hitR) {
+            G.audio.ding(); G.say(it.n.s.name + '!');
+            M.going = {
+              node: it.n, t: 0,
+              lon0: M.rotLon, dLon: shortestAngleDiff(M.rotLon, it.n.lon),
+              lat0: M.rotLat, lat1: G.clamp(it.n.lat * 0.45, -0.32, 0.32)
+            };
+            M.velLon = 0; M.velLat = 0;
+            M.parts.burst(it.p.x, it.p.y, 18, { shape: 'star', colors: ['#ffd23f', '#fff', '#56ccf2'], speed: 260, size: 10, g: 180 });
+            return;
+          }
+        }
       }
     }
   };
-  M.up = function (p) { M.ui.up(p); };
 
   // =====================================================================
   // GARAGE

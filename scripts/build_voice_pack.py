@@ -123,17 +123,24 @@ PHRASES = [
     "Our fuel is getting low", "Drag the fuel nozzle over to fill up.",
     "Glug glug glug! Filling up!", "Full tank!", "fuel gives us the energy to go!",
     "Look how muddy we got", "Rub all over to wash it clean!", "Sparkly clean!",
+    "we've got a flat tyre!", "Drag the spare wheel over to fix it.",
     "Oh no,", "we've got a flat tyre! Drag the spare wheel over to fix it.",
     "All fixed!", "the new wheel is on!",
     "Wheee!", "Big jump!", "Big jump", "Up in the air!",
     "Awesome air time!", "Awesome air time",
     "Zoom! Super space flying!", "Wheee! Rainbow boost ring!",
-    "Uh-oh", "bubbling quicksand! Drag the silver winch hook onto the tree to pull us out!",
+    "Uh-oh", "bubbling quicksand!", "Drag the silver winch hook onto the tree to pull us out!",
+    "bubbling quicksand! Drag the silver winch hook onto the tree to pull us out!",
     "Pull, pull, pull! Right out of the quicksand!",
     "Great winching", "Safe and clear!",
     "needs new tyres for the boulders!", "needs new tyres for the quicksand!",
-    "Ooh, look", "A sunken treasure chest! Drag the golden key over to unlock it!",
-    "Try the golden key!", "Treasure! Look at all that shiny gold!", "Treasure! Look at all that shiny gold",
+    "Ooh, look", "A sunken treasure chest!", "Drag the golden key over to unlock it!",
+    "A sunken treasure chest! Drag the golden key over to unlock it!",
+    "Try the golden key!", "Treasure!", "Look at all that shiny gold",
+    "Treasure! Look at all that shiny gold!", "Treasure! Look at all that shiny gold",
+    "All clean!", "The sea creatures say thank you", "All clean and tidy!", "Thank you for helping",
+    "Outer space is sparkly clean!", "needs a space helmet too!", "Space helmet on!",
+    "Now press the left arrow to drive back!", "Off we go back the other way!",
     "Halfway there", "Time to turn around and head back the other way!",
     # Pit Stop & Stuck
     "needs new tyres for the snow!", "needs new tyres for the mud!",
@@ -204,7 +211,7 @@ PHRASES = [
     "Nose cone! Pointy for zooming through the sky!", "Tail fins!",
     "Glass dome! Great view of all the stars!", "Rainbow lights! Glowing all around the saucer!",
     "Hover beam! Makes the saucer float smoothly!",
-    "Wheel", "Headlight", "Window", "Door", "Bonnet. The engine is under here!",
+    "Wheel", "Giant wheel!", "Headlight", "Window", "Door", "Bonnet", "Bonnet. The engine is under here!",
     "Exhaust pipe", "Boot", "Mirror", "Roof", "Spare wheel", "Roll bar. It keeps you safe!",
     "Windscreen", "Trailer", "Cab", "Engine", "Handlebars", "Seat", "Fuel tank",
     "Mudguard", "Roll cage. It keeps you safe!", "Springs. They make it bouncy!",
@@ -378,20 +385,41 @@ EXPLICIT_ALIASES = {
 }
 
 def trim_and_compress(raw_mp3, out_mp3):
+    # Trim leading/trailing silence AND normalise every clip to uniform -16 LUFS / -2 dBTP so volume never swings!
     cmd = [
         FFMPEG, "-y", "-hide_banner", "-loglevel", "error",
         "-i", raw_mp3,
-        "-af", "silenceremove=start_periods=1:start_silence=0.015:start_threshold=-42dB,areverse,silenceremove=start_periods=1:start_silence=0.015:start_threshold=-42dB,areverse",
+        "-af", "silenceremove=start_periods=1:start_silence=0.015:start_threshold=-42dB,areverse,silenceremove=start_periods=1:start_silence=0.015:start_threshold=-42dB,areverse,loudnorm=I=-16:TP=-2:LRA=7",
         "-ar", "22050", "-ac", "1", "-b:a", "24k",
         out_mp3
     ]
     subprocess.check_call(cmd)
 
+NORM_DIR = os.path.join(ROOT, ".voice_cache_norm")
+os.makedirs(NORM_DIR, exist_ok=True)
+
+def ensure_normalized(src_mp3, norm_mp3):
+    if os.path.isfile(norm_mp3) and os.path.getsize(norm_mp3) > 200:
+        return norm_mp3
+    cmd = [
+        FFMPEG, "-y", "-hide_banner", "-loglevel", "error",
+        "-i", src_mp3,
+        "-af", "loudnorm=I=-16:TP=-2:LRA=7",
+        "-ar", "22050", "-ac", "1", "-b:a", "24k",
+        norm_mp3
+    ]
+    subprocess.check_call(cmd)
+    return norm_mp3
+
 async def synth_one(sem, spoken_text, cache_key):
     h = hashlib.sha1(f"{VOICE}|{RATE}|{spoken_text}".encode("utf-8")).hexdigest()[:16]
-    out_mp3 = os.path.join(CACHE_DIR, f"{h}.mp3")
-    if os.path.isfile(out_mp3) and os.path.getsize(out_mp3) > 200:
-        return out_mp3
+    norm_mp3 = os.path.join(NORM_DIR, f"{h}.mp3")
+    if os.path.isfile(norm_mp3) and os.path.getsize(norm_mp3) > 200:
+        return norm_mp3
+    old_mp3 = os.path.join(CACHE_DIR, f"{h}.mp3")
+    if os.path.isfile(old_mp3) and os.path.getsize(old_mp3) > 200:
+        loop = asyncio.get_running_loop()
+        return await loop.run_in_executor(None, ensure_normalized, old_mp3, norm_mp3)
     raw_mp3 = os.path.join(CACHE_DIR, f"{h}_raw.mp3")
     async with sem:
         for attempt in range(4):
@@ -400,10 +428,11 @@ async def synth_one(sem, spoken_text, cache_key):
                 await comm.save(raw_mp3)
                 if os.path.getsize(raw_mp3) < 200:
                     raise RuntimeError("Empty TTS file")
-                trim_and_compress(raw_mp3, out_mp3)
+                loop = asyncio.get_running_loop()
+                await loop.run_in_executor(None, trim_and_compress, raw_mp3, norm_mp3)
                 try: os.remove(raw_mp3)
                 except OSError: pass
-                return out_mp3
+                return norm_mp3
             except Exception as e:
                 if attempt == 3:
                     raise RuntimeError(f"Failed TTS for {spoken_text!r}: {e}")

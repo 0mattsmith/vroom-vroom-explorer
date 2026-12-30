@@ -12,10 +12,15 @@
         const AC = window.AudioContext || window.webkitAudioContext;
         if (!AC) return;
         A.ctx = new AC();
-        A.master = A.ctx.createGain(); A.master.gain.value = 0.9; A.master.connect(A.ctx.destination);
+        // Gentle mastering limiter prevents clipping and stops Android/Windows OS AGC from ducking volume!
+        A.comp = A.ctx.createDynamicsCompressor();
+        A.comp.threshold.value = -8; A.comp.knee.value = 12; A.comp.ratio.value = 4;
+        A.comp.attack.value = 0.005; A.comp.release.value = 0.15;
+        A.comp.connect(A.ctx.destination);
+        A.master = A.ctx.createGain(); A.master.gain.value = 0.88; A.master.connect(A.comp);
         A.sfx = A.ctx.createGain(); A.sfx.connect(A.master);
         A.mus = A.ctx.createGain(); A.mus.connect(A.master);
-        A.vox = A.ctx.createGain(); A.vox.gain.value = 1.2; A.vox.connect(A.master);
+        A.vox = A.ctx.createGain(); A.vox.gain.value = 0.95; A.vox.connect(A.master);
         const len = A.ctx.sampleRate;
         A.noiseBuf = A.ctx.createBuffer(1, len, A.ctx.sampleRate);
         const d = A.noiseBuf.getChannelData(0);
@@ -253,8 +258,9 @@
   }
   function duck(on) {
     if (!A.ctx) return;
-    if (A.musicOn) A.mus.gain.setTargetAtTime(on ? 0.045 : 0.16, now(), 0.1);
-    if (A.sfxOn) A.sfx.gain.setTargetAtTime(on ? 0.52 : 0.8, now(), 0.08);
+    if (duckTimer) { clearTimeout(duckTimer); duckTimer = null; }
+    if (A.musicOn) A.mus.gain.setTargetAtTime(on ? 0.04 : 0.15, now(), 0.08);
+    if (A.sfxOn) A.sfx.gain.setTargetAtTime(on ? 0.45 : 0.75, now(), 0.08);
   }
 
   // ---- Speech (Natural UK Neural Voice Pack + phonetic name matcher + device TTS fallback) ----
@@ -264,7 +270,7 @@
   let speakingNow = false, nextUp = null, watchdog = null, duckTimer = null;
 
   // ---- Offline UK Neural Voice Pack (en-GB-LibbyNeural) ----
-  let vpIndex = null, vpBuf = null, vpDecoded = new Map();
+  let vpIndex = null, vpBuf = null, vpDecoded = new Map(), vpLoadPromise = null;
   let vpNamesByNoSpace = {}, vpNamesByPh = {}, vpAllNameKeys = [];
   let vpSources = [], vpEndTimer = null;
 
@@ -343,7 +349,8 @@
       return;
     }
     if (typeof fetch !== 'function' || location.protocol === 'file:') return;
-    Promise.all([
+    if (vpLoadPromise) return;
+    vpLoadPromise = Promise.all([
       fetch('audio/voice_index.json').then((r) => (r.ok ? r.json() : null)),
       fetch('audio/voice_pack.bin').then((r) => (r.ok ? r.arrayBuffer() : null))
     ]).then(([idx, buf]) => {
@@ -351,7 +358,8 @@
         vpIndex = idx; vpBuf = buf;
         buildVoiceMatchers();
       }
-    }).catch(() => {});
+      vpLoadPromise = null;
+    }).catch(() => { vpLoadPromise = null; });
   };
   A.loadVoicePack();
 
@@ -410,20 +418,22 @@
     let i = 0;
     while (i < words.length) {
       let found = null, foundLen = 0;
-      for (let len = Math.min(words.length - i, 18); len >= 1; len--) {
+      for (let len = Math.min(words.length - i, 24); len >= 1; len--) {
         const sub = words.slice(i, i + len).join(' ');
         if (vpIndex.phrases[sub]) { found = sub; foundLen = len; break; }
       }
       if (!found) return null;
       const isLast = i + foundLen >= words.length;
-      out.push({ id: 'p:' + found, entry: vpIndex.phrases[found], pause: isLast ? endPause : 0.01 });
+      out.push({ id: 'p:' + found, entry: vpIndex.phrases[found], pause: isLast ? endPause : 0.04 });
       i += foundLen;
     }
     return out;
   }
 
   function resolveVoiceClips(text) {
-    if (!vpIndex || !vpBuf || !A.ctx) return null;
+    if (!vpIndex || !vpBuf) return null;
+    if (!A.ctx) A.unlock();
+    if (!A.ctx) return null;
     const wantedVoice = G.save && G.save.settings && G.save.settings.voiceName;
     if (wantedVoice) return null; // Parent explicitly selected a specific device voice
 
@@ -460,27 +470,36 @@
       });
     }
 
-    // Split into sentences preserving punctuation pauses, then split on name tokens
-    const sents = tagged.split(/(?<=[.!?])\s+/).filter(Boolean);
+    // Split ONLY on name tokens first so multi-sentence recorded phrases stay intact!
+    const parts = tagged.split(/(@@N\d+@@)/g);
     const clips = [];
-    for (let si = 0; si < sents.length; si++) {
-      const parts = sents[si].split(/(@@N\d+@@)/g);
-      for (let pi = 0; pi < parts.length; pi++) {
-        const part = parts[pi];
-        if (!part || !part.trim()) continue;
-        const m = /^@@N(\d+)@@$/.exec(part.trim());
-        const isSentEnd = pi === parts.length - 1 || (pi === parts.length - 2 && !/[a-z0-9]/i.test(parts[pi + 1]));
-        if (m) {
-          const matched = A.matchName(tokMap[+m[1]]);
-          if (!matched) return null; // Unlisted custom name -> fall back cleanly to device TTS
-          clips.push({ id: 'n:' + matched.key, entry: matched.entry, pause: isSentEnd ? 0.1 : 0.01 });
-        } else {
-          const cleaned = part.replace(/^[\s,;:!\.\?]+|[\s,;:]+$/g, '');
-          if (!cleaned) continue;
-          const sub = matchPhraseGreedy(cleaned, isSentEnd ? 0.1 : 0.01);
-          if (!sub) return null;
-          for (const c of sub) clips.push(c);
+    for (let pi = 0; pi < parts.length; pi++) {
+      const part = parts[pi];
+      if (!part || !part.trim()) continue;
+      const m = /^@@N(\d+)@@$/.exec(part.trim());
+      const nextPart = parts[pi + 1] || '';
+      const endsSent = /[.!?]\s*$/.test(part.trim()) || /^\s*[.!?]/.test(nextPart);
+      if (m) {
+        const matched = A.matchName(tokMap[+m[1]]);
+        if (!matched) return null; // Unlisted custom name -> fall back cleanly to device TTS
+        clips.push({ id: 'n:' + matched.key, entry: matched.entry, pause: endsSent ? 0.09 : 0.01 });
+      } else {
+        const cleaned = part.replace(/^[\s,;:!\.\?]+|[\s,;:]+$/g, '');
+        if (!cleaned) continue;
+        // Try matching the whole span first (keeps "Timber! Down goes the tree!" intact!)
+        let sub = matchPhraseGreedy(cleaned, endsSent ? 0.09 : 0.01);
+        if (!sub) {
+          // Fallback: split span into individual sentences and match each
+          const sents = cleaned.split(/(?<=[.!?])\s+/).filter(Boolean);
+          sub = [];
+          for (let si = 0; si < sents.length; si++) {
+            const sc = matchPhraseGreedy(sents[si], 0.09);
+            if (!sc) { sub = null; break; }
+            for (const c of sc) sub.push(c);
+          }
         }
+        if (!sub) return null;
+        for (const c of sub) clips.push(c);
       }
     }
     return clips.length ? clips : null;
@@ -507,15 +526,17 @@
   }
 
   function playNeuralClips(clips, item) {
-    if (!A.ctx) { speakWebNow(item); return; }
-    if (A.ctx.state === 'suspended') { try { A.ctx.resume(); } catch (e) {} }
+    if (!A.ctx) A.unlock();
+    if (!A.ctx) { speakFallbackNow(item); return; }
+    const resumeP = A.ctx.state === 'suspended' ? A.ctx.resume().catch(() => {}) : Promise.resolve();
     speakingNow = true;
     duck(true);
     const playToken = {};
     A._curPlay = playToken;
-    Promise.all(clips.map(decodeClip)).then((bufs) => {
+    Promise.all([resumeP, Promise.all(clips.map(decodeClip))]).then((res) => {
+      const bufs = res[1];
       if (A._curPlay !== playToken) return;
-      let t = A.ctx.currentTime + 0.02;
+      let t = A.ctx.currentTime + 0.025;
       vpSources = [];
       for (let i = 0; i < bufs.length; i++) {
         const src = A.ctx.createBufferSource();
@@ -550,9 +571,9 @@
     const n = (v.name || '').toLowerCase();
     const l = v.lang.toLowerCase();
     let sc = 0;
-    if (l.indexOf('en-gb') === 0 || l.indexOf('en_gb') === 0) sc += 300;
-    else if (l.indexOf('en-au') === 0 || l.indexOf('en-ie') === 0) sc += 140;
-    else sc += 80;
+    if (l.indexOf('en-gb') === 0 || l.indexOf('en_gb') === 0) sc += 650;
+    else if (l.indexOf('en-au') === 0 || l.indexOf('en-ie') === 0) sc += 220;
+    else sc += 40;
     if (n.indexOf('natural') >= 0 || n.indexOf('neural') >= 0 || n.indexOf('online') >= 0) sc += 350;
     const fem = ['sonia', 'libby', 'maisie', 'hazel', 'serena', 'kate', 'martha', 'stephanie', 'amy', 'emma', 'female', 'susan', 'aria', 'jenny'];
     const male = ['ryan', 'thomas', 'george', 'daniel', 'arthur', 'brian', 'guy', 'christopher', 'eric', 'male'];
@@ -602,10 +623,11 @@
 
   G.isSpeaking = function () {
     if (G.save && G.save.settings && G.save.settings.voice === false) return false;
+    if (speakingNow || nextUp) return true;
     if (window.AndroidTTS && window.AndroidTTS.isSpeaking) {
       try { return !!window.AndroidTTS.isSpeaking(); } catch (e) { return false; }
     }
-    return !!(speakingNow || nextUp || (window.speechSynthesis && window.speechSynthesis.speaking));
+    return !!(window.speechSynthesis && window.speechSynthesis.speaking);
   };
 
   G.stopSpeech = function () {
@@ -693,6 +715,19 @@
   }
 
   function dispatchSpeak(item) {
+    if (!vpIndex && vpLoadPromise) {
+      speakingNow = true;
+      const tok = {};
+      A._curPlay = tok;
+      vpLoadPromise.then(() => {
+        if (A._curPlay !== tok) return;
+        speakingNow = false;
+        const c = resolveVoiceClips(item.text);
+        if (c && c.length) playNeuralClips(c, item);
+        else speakFallbackNow(item);
+      });
+      return;
+    }
     const clips = resolveVoiceClips(item.text);
     if (clips && clips.length) {
       playNeuralClips(clips, item);
@@ -722,8 +757,7 @@
       if (window.AndroidTTS && window.AndroidTTS.stop) { try { window.AndroidTTS.stop(); } catch (e) {} }
       if (window.speechSynthesis) { try { window.speechSynthesis.cancel(); } catch (e) {} }
       speakingNow = false;
-      if (clips && clips.length) { playNeuralClips(clips, item); return; }
-      setTimeout(() => speakFallbackNow(item), 40);
+      dispatchSpeak(item);
       return;
     }
 
@@ -735,10 +769,6 @@
       }
       return;
     }
-    if (clips && clips.length) {
-      playNeuralClips(clips, item);
-      return;
-    }
-    speakFallbackNow(item);
+    dispatchSpeak(item);
   };
 })();

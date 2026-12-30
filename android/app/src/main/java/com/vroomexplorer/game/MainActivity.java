@@ -504,9 +504,9 @@ public class MainActivity extends Activity {
         String country = loc.getCountry() == null ? "" : loc.getCountry().toUpperCase(Locale.ROOT);
         String name = v.getName() == null ? "" : v.getName().toLowerCase(Locale.ROOT);
         int sc = 0;
-        if ("GB".equals(country) || name.contains("en-gb") || name.contains("en_gb") || name.contains("gbr")) sc += 320;
-        else if ("AU".equals(country) || "IE".equals(country)) sc += 160;
-        else sc += 90;
+        if ("GB".equals(country) || name.contains("en-gb") || name.contains("en_gb") || name.contains("gbr")) sc += 650;
+        else if ("AU".equals(country) || "IE".equals(country)) sc += 220;
+        else sc += 40;
 
         // Higher quality neural/enhanced voices sound vastly warmer and more realistic
         sc += v.getQuality(); // VERY_HIGH=500, HIGH=400, NORMAL=300, LOW=200
