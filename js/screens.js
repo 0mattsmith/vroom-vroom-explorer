@@ -119,44 +119,44 @@
     jurassic: '#48b868', safari: '#f4a836', site: '#ffc93c', beach: '#ffe094',
     river: '#48cae4', undersea: '#1d6fa5', sky: '#7fd1ff', space: '#3f2a8c'
   };
-  // 16 destinations arranged around the full 360° globe (lat, lon in radians, alt = radius multiplier)
+  // 14 Earth surface destinations evenly around the 360° globe + Sky Clouds & Outer Space floating ABOVE!
   const GLOBE_COORDS = [
-    { lat:  0.16, lon: 0.00, alt: 1.00 }, // 0 town
-    { lat: -0.22, lon: 0.40, alt: 1.00 }, // 1 farm
-    { lat:  0.22, lon: 0.80, alt: 1.00 }, // 2 forest
-    { lat: -0.22, lon: 1.20, alt: 1.00 }, // 3 mud
-    { lat:  0.20, lon: 1.60, alt: 1.00 }, // 4 dirttrack
-    { lat: -0.24, lon: 2.00, alt: 1.00 }, // 5 bmx
-    { lat:  0.16, lon: 2.40, alt: 1.00 }, // 6 monsterhills
-    { lat:  0.46, lon: 2.80, alt: 1.00 }, // 7 snow (Arctic headland!)
-    { lat: -0.14, lon: 3.18, alt: 1.00 }, // 8 jurassic
-    { lat:  0.24, lon: 3.58, alt: 1.00 }, // 9 safari
-    { lat: -0.22, lon: 3.98, alt: 1.00 }, // 10 site
-    { lat:  0.16, lon: 4.38, alt: 1.00 }, // 11 beach
-    { lat: -0.20, lon: 4.82, alt: 1.00 }, // 12 river (Boat Bay)
-    { lat:  0.18, lon: 5.24, alt: 1.00 }, // 13 undersea
-    { lat:  0.38, lon: 5.64, alt: 1.18 }, // 14 sky (Orbiting Sky Clouds!)
-    { lat: -0.34, lon: 6.00, alt: 1.28 }  // 15 space (Orbiting Outer Space -> loops back to Town!)
+    { lat:  0.14, lon: 0.00 }, // 0 town
+    { lat: -0.22, lon: 0.45 }, // 1 farm
+    { lat:  0.20, lon: 0.90 }, // 2 forest
+    { lat: -0.22, lon: 1.35 }, // 3 mud
+    { lat:  0.18, lon: 1.80 }, // 4 dirttrack
+    { lat: -0.24, lon: 2.25 }, // 5 bmx
+    { lat:  0.14, lon: 2.70 }, // 6 monsterhills
+    { lat:  0.46, lon: 3.15 }, // 7 snow (Arctic headland!)
+    { lat: -0.16, lon: 3.60 }, // 8 jurassic
+    { lat:  0.22, lon: 4.05 }, // 9 safari
+    { lat: -0.22, lon: 4.50 }, // 10 site
+    { lat:  0.14, lon: 4.95 }, // 11 beach
+    { lat: -0.20, lon: 5.40 }, // 12 river (Boat Bay)
+    { lat:  0.16, lon: 5.84 }, // 13 undersea
+    { above: 'sky' },          // 14 sky (Floating in the clouds above the globe!)
+    { above: 'space' }         // 15 space (Floating in outer space above the globe!)
   ];
   // Cartoon continents & biome patches wrapping around the planet
   const CONTINENTS = [
     // Green Countryside & Forest continent (Town, Farm, Forest)
-    { lat: 0.02, lon: 0.40, rLat: 0.50, rLon: 0.68, col: '#6fd05c', shore: '#f4d993', wob: 0.14, ph: 1.1 },
+    { lat: 0.02, lon: 0.45, rLat: 0.50, rLon: 0.72, col: '#6fd05c', shore: '#f4d993', wob: 0.14, ph: 1.1 },
     // Mud & Canyon Dunes continent (Mud, Dirt Track, BMX, Monster Hills)
-    { lat: -0.02, lon: 1.78, rLat: 0.52, rLon: 0.78, col: '#d89b56', shore: '#f2ce85', wob: 0.16, ph: 2.3 },
-    { lat: 0.14, lon: 2.15, rLat: 0.28, rLon: 0.40, col: '#e37b4b', shore: null, wob: 0.12, ph: 4.1 },
-    { lat: -0.20, lon: 1.22, rLat: 0.22, rLon: 0.28, col: '#9b7346', shore: null, wob: 0.10, ph: 0.7 },
+    { lat: -0.02, lon: 2.00, rLat: 0.52, rLon: 0.85, col: '#d89b56', shore: '#f2ce85', wob: 0.16, ph: 2.3 },
+    { lat: 0.14, lon: 2.42, rLat: 0.28, rLon: 0.44, col: '#e37b4b', shore: null, wob: 0.12, ph: 4.1 },
+    { lat: -0.20, lon: 1.36, rLat: 0.22, rLon: 0.30, col: '#9b7346', shore: null, wob: 0.10, ph: 0.7 },
     // Emerald Jungle, Golden Safari, Building Site & Sandy Beach continent
-    { lat: 0.02, lon: 3.74, rLat: 0.50, rLon: 0.82, col: '#58be64', shore: '#f7df99', wob: 0.15, ph: 3.4 },
-    { lat: 0.16, lon: 3.68, rLat: 0.28, rLon: 0.40, col: '#f2b84b', shore: null, wob: 0.12, ph: 5.2 },
-    { lat: -0.14, lon: 3.18, rLat: 0.26, rLon: 0.34, col: '#389e56', shore: null, wob: 0.12, ph: 2.9 },
+    { lat: 0.02, lon: 4.26, rLat: 0.50, rLon: 0.88, col: '#58be64', shore: '#f7df99', wob: 0.15, ph: 3.4 },
+    { lat: 0.16, lon: 4.12, rLat: 0.28, rLon: 0.42, col: '#f2b84b', shore: null, wob: 0.12, ph: 5.2 },
+    { lat: -0.16, lon: 3.60, rLat: 0.26, rLon: 0.36, col: '#389e56', shore: null, wob: 0.12, ph: 2.9 },
     // Snowy Arctic Cap (North Pole + Snow biome peninsula)
-    { lat: 0.92, lon: 2.80, rLat: 0.42, rLon: 1.60, col: '#edf8ff', shore: '#c9e8ff', wob: 0.08, ph: 1.5 },
-    { lat: 0.54, lon: 2.80, rLat: 0.26, rLon: 0.42, col: '#edf8ff', shore: '#c9e8ff', wob: 0.12, ph: 0.4 },
+    { lat: 0.92, lon: 3.15, rLat: 0.42, rLon: 1.60, col: '#edf8ff', shore: '#c9e8ff', wob: 0.08, ph: 1.5 },
+    { lat: 0.54, lon: 3.15, rLat: 0.26, rLon: 0.44, col: '#edf8ff', shore: '#c9e8ff', wob: 0.12, ph: 0.4 },
     // Snowy South Pole ice shelf
     { lat: -1.15, lon: 1.0, rLat: 0.32, rLon: 2.20, col: '#e4f5ff', shore: null, wob: 0.06, ph: 2.0 },
     // Deep ocean lagoon under Boat Bay & Under the Sea
-    { lat: 0.02, lon: 5.05, rLat: 0.42, rLon: 0.50, col: 'rgba(10,64,132,0.34)', shore: null, wob: 0.10, ph: 4.7 }
+    { lat: 0.00, lon: 5.62, rLat: 0.42, rLon: 0.52, col: 'rgba(10,64,132,0.34)', shore: null, wob: 0.10, ph: 4.7 }
   ];
 
   function wrapAngle(a) {
@@ -181,6 +181,15 @@
     const y3 = y0 * ct - z0 * st;
     const z3 = y0 * st + z0 * ct;
     return { x: M.cx + x3 * r, y: M.cy - y3 * r, z: z3, x3, y3 };
+  };
+  M.nodePos = function (n) {
+    if (n.above === 'sky') {
+      return { x: M.cx - M.R * 0.88, y: 152 + Math.sin(G.time * 1.8) * 5, z: 1.0, fixed: true };
+    }
+    if (n.above === 'space') {
+      return { x: M.cx + M.R * 0.88, y: 152 + Math.sin(G.time * 1.6 + 1.4) * 5, z: 1.0, fixed: true };
+    }
+    return M.proj(n.lat, n.lon, 1);
   };
   M.setRot = function (lon, lat) {
     M.rotLon = wrapAngle(lon);
@@ -215,22 +224,27 @@
     M.layout();
     const i = Math.max(0, G.SCENES.findIndex((s) => s.id === G.save.lastScene));
     M.activeNode = M.nodes[i] || M.nodes[0];
-    M.rotLon = wrapAngle(M.activeNode.lon);
-    M.rotLat = G.clamp(M.activeNode.lat * 0.45, -0.32, 0.32);
+    if (M.activeNode.above) {
+      M.rotLon = 0.2;
+      M.rotLat = 0.05;
+    } else {
+      M.rotLon = wrapAngle(M.activeNode.lon);
+      M.rotLat = G.clamp(M.activeNode.lat * 0.45, -0.32, 0.32);
+    }
   };
   M.layout = function () {
     if (!M.ui) return;
     M.cx = G.W / 2;
-    M.cy = G.H * 0.545;
-    M.R = Math.min(G.W * 0.275, G.H * 0.375);
-    M.nodeR = Math.min(44, M.R * 0.165);
+    M.cy = G.H * 0.59;
+    M.R = Math.min(G.W * 0.25, G.H * 0.345);
+    M.nodeR = Math.min(42, M.R * 0.17);
     M.garageBtn.x = 76; M.garageBtn.y = G.H - 76;
-    const padX = Math.max(76, M.cx - M.R - 92);
+    const padX = Math.max(76, M.cx - M.R - 94);
     M.spinL.x = padX; M.spinL.y = M.cy;
     M.spinR.x = G.W - padX; M.spinR.y = M.cy;
     M.nodes = G.SCENES.map((s, i) => {
       const c = GLOBE_COORDS[i % GLOBE_COORDS.length];
-      return { s, idx: i, lat: c.lat, lon: c.lon, alt: c.alt };
+      return { s, idx: i, lat: c.lat || 0, lon: c.lon || 0, above: c.above || null };
     });
     if (M.activeNode) M.activeNode = M.nodes[M.activeNode.idx] || M.nodes[0];
   };
@@ -238,11 +252,13 @@
     M.ui.update(dt); M.parts.update(dt);
     if (M.going) {
       M.going.t += dt;
-      const e = G.easeInOut(Math.min(1, M.going.t / 0.72));
-      M.rotLon = wrapAngle(M.going.lon0 + M.going.dLon * e);
-      M.rotLat = G.lerp(M.going.lat0, M.going.lat1, e);
-      if (e > 0.35) M.activeNode = M.going.node;
-      if (M.going.t > 1.02) G.setScene(G.Play, M.going.node.s.id);
+      const e = G.easeInOut(Math.min(1, M.going.t / 0.68));
+      if (!M.going.node.above) {
+        M.rotLon = wrapAngle(M.going.lon0 + M.going.dLon * e);
+        M.rotLat = G.lerp(M.going.lat0, M.going.lat1, e);
+      }
+      if (e > 0.25) M.activeNode = M.going.node;
+      if (M.going.t > 0.95) G.setScene(G.Play, M.going.node.s.id);
       return;
     }
     // Hold-to-spin paddles & PC arrow keys
@@ -388,7 +404,7 @@
       const t = s / steps;
       const lat = G.lerp(a.lat, b.lat, t);
       const lon = a.lon + dLon * t;
-      const alt = G.lerp(a.alt, b.alt, t) + (style === 'orbit' ? Math.sin(t * Math.PI) * 0.04 : 0);
+      const alt = G.lerp(a.alt || 1, b.alt || 1, t);
       pts.push(M.proj(lat, lon, alt));
     }
     // Draw connected sub-runs that are visible on the desired hemisphere
@@ -426,11 +442,11 @@
   }
   function drawPin(ctx, item) {
     const n = item.n, p = item.p;
-    const isOrbit = n.alt > 1.01;
-    const zNorm = G.clamp((p.z + (isOrbit ? 0.35 : 0.0)) / (isOrbit ? 1.35 : 1.0), 0, 1);
-    const alpha = isOrbit ? G.clamp((p.z + 0.35) * 2.0, 0.22, 1) : G.clamp((p.z - 0.09) * 5.2, 0, 1);
+    const isAbove = !!n.above;
+    const zNorm = isAbove ? 1.0 : G.clamp(p.z, 0, 1);
+    const alpha = isAbove ? 1.0 : G.clamp((p.z - 0.09) * 5.2, 0, 1);
     if (alpha <= 0.02) return;
-    const sc = 0.56 + 0.52 * zNorm;
+    const sc = isAbove ? 1.04 : (0.56 + 0.52 * zNorm);
     const r = M.nodeR * sc;
     const done = G.save.done[n.s.id];
     const isActive = M.activeNode && M.activeNode.idx === n.idx;
@@ -438,13 +454,17 @@
 
     ctx.save();
     ctx.globalAlpha = alpha;
-    // Soft orbit cloud/halo under floating Sky & Space pins
-    if (isOrbit && p.z > -0.2) {
-      const surf = M.proj(n.lat, n.lon, 1.0);
-      G.line(ctx, surf.x, surf.y, p.x, p.y, n.s.id === 'sky' ? 'rgba(255,255,255,0.45)' : 'rgba(255,230,128,0.45)', 3);
-      if (n.s.id === 'sky') {
-        G.circ(ctx, p.x - r * 0.65, p.y + r * 0.55, r * 0.38, 'rgba(255,255,255,0.72)');
-        G.circ(ctx, p.x + r * 0.62, p.y + r * 0.50, r * 0.34, 'rgba(255,255,255,0.72)');
+    // Soft glowing cloud bed under Sky Clouds, and twinkling star ring behind Outer Space
+    if (n.above === 'sky') {
+      G.circ(ctx, p.x - r * 0.72, p.y + r * 0.44, r * 0.46, 'rgba(255,255,255,0.65)');
+      G.circ(ctx, p.x + r * 0.72, p.y + r * 0.42, r * 0.42, 'rgba(255,255,255,0.65)');
+      G.circ(ctx, p.x, p.y + r * 0.52, r * 0.48, 'rgba(255,255,255,0.72)');
+    } else if (n.above === 'space') {
+      G.ell(ctx, p.x, p.y, r * 1.48, r * 0.42, null, 'rgba(255,230,128,0.45)', 3.5, -0.26);
+      for (let k = 0; k < 3; k++) {
+        const a = G.time * 1.2 + k * 2.1;
+        const ox = p.x + Math.cos(a) * r * 1.38, oy = p.y + Math.sin(a) * r * 0.58;
+        G.starPath(ctx, ox, oy, 7, 3, 4); ctx.fillStyle = '#ffe89c'; ctx.fill();
       }
     }
     ctx.translate(p.x, p.y);
@@ -456,16 +476,16 @@
     if (done) G.Art.star(ctx, r * 0.76, -r * 0.76, 15 * sc);
     ctx.restore();
 
-    // Name pill (crisp & readable for front pins only)
-    if (p.z > 0.16) {
+    // Name pill (crisp & readable for front pins and floating above pins)
+    if (isAbove || p.z > 0.16) {
       ctx.save();
-      ctx.globalAlpha = G.clamp((p.z - 0.16) * 4.5, 0, 1);
+      ctx.globalAlpha = isAbove ? 1 : G.clamp((p.z - 0.16) * 4.5, 0, 1);
       const nm = n.s.name.toUpperCase();
       const fSize = Math.max(11, Math.round((nm.length > 10 ? 13 : 15) * sc));
       const pillH = Math.round(24 * sc);
       const pillW = Math.max(Math.round(82 * sc), Math.round((nm.length * fSize * 0.66) + 22 * sc));
-      G.fillRR(ctx, p.x - pillW / 2, p.y + r + 4, pillW, pillH, pillH / 2, 'rgba(28,16,68,0.82)', isActive ? '#ffd23f' : 'rgba(255,255,255,0.35)', isActive ? 2.5 : 1.5);
-      G.txt(ctx, nm, p.x, p.y + r + 4 + pillH / 2 + 1, fSize, '#ffffff');
+      G.fillRR(ctx, p.x - pillW / 2, p.y + r + 5, pillW, pillH, pillH / 2, 'rgba(28,16,68,0.84)', isActive ? '#ffd23f' : 'rgba(255,255,255,0.4)', isActive ? 2.5 : 1.5);
+      G.txt(ctx, nm, p.x, p.y + r + 5 + pillH / 2 + 1, fSize, '#ffffff');
       ctx.restore();
     }
   }
@@ -485,14 +505,14 @@
       G.starPath(ctx, x, y, s * 1.5, s * 0.55, 4); ctx.fillStyle = i % 5 === 0 ? '#ffe89c' : '#fff'; ctx.fill();
     }
     ctx.globalAlpha = 1;
-    // Cute crescent moon (top-left) & ringed cartoon Saturn (top-right)
-    const mx = G.W * 0.14, my = 128;
-    G.circ(ctx, mx, my, 36, '#fff0a6');
-    G.circ(ctx, mx + 14, my - 8, 32, '#130c3b');
-    const sx = G.W * 0.86, sy = 148;
-    G.ell(ctx, sx, sy, 54, 13, null, '#ffd27d', 6, -0.25);
-    G.circ(ctx, sx, sy, 28, '#f4a261');
-    G.ell(ctx, sx - 6, sy - 6, 12, 6, 'rgba(255,255,255,0.28)', null, 0, -0.3);
+    // Cute crescent moon (upper-left) & ringed cartoon Saturn (upper-right)
+    const mx = G.W * 0.13, my = 164;
+    G.circ(ctx, mx, my, 34, '#fff0a6');
+    G.circ(ctx, mx + 13, my - 7, 30, '#130c3b');
+    const sx = G.W * 0.87, sy = 172;
+    G.ell(ctx, sx, sy, 52, 12, null, '#ffd27d', 6, -0.25);
+    G.circ(ctx, sx, sy, 26, '#f4a261');
+    G.ell(ctx, sx - 6, sy - 6, 11, 5, 'rgba(255,255,255,0.28)', null, 0, -0.3);
 
     // 2. Soft atmospheric halo around Earth
     const halo = ctx.createRadialGradient(M.cx, M.cy, M.R * 0.90, M.cx, M.cy, M.R * 1.26);
@@ -502,19 +522,10 @@
     ctx.fillStyle = halo;
     ctx.beginPath(); ctx.arc(M.cx, M.cy, M.R * 1.26, 0, Math.PI * 2); ctx.fill();
 
-    // Project all 16 nodes once this frame
-    const projected = M.nodes.map((n) => ({ n, p: M.proj(n.lat, n.lon, n.alt) }));
+    // Project all 16 nodes once this frame (14 surface + 2 floating above)
+    const projected = M.nodes.map((n) => ({ n, p: M.nodePos(n) }));
 
-    // 3. Behind-planet orbiting paths & pins (when Sky or Space spins behind Earth!)
-    for (let i = 13; i < 16; i++) {
-      drawArcSeg(ctx, M.nodes[i], M.nodes[(i + 1) % 16], 'orbit', false);
-    }
-    projected
-      .filter((it) => it.n.alt > 1.01 && it.p.z <= 0)
-      .sort((a, b) => a.p.z - b.p.z)
-      .forEach((it) => drawPin(ctx, it));
-
-    // 4. The 3D Cartoon Planet Earth Sphere (clipped)
+    // 3. The 3D Cartoon Planet Earth Sphere (clipped)
     ctx.save();
     ctx.beginPath(); ctx.arc(M.cx, M.cy, M.R, 0, Math.PI * 2); ctx.clip();
     // Sparkling ocean radial gradient
@@ -551,7 +562,7 @@
 
     // Cute white wave sparkles in the Boat Bay / Undersea ocean
     for (let wi = 0; wi < 6; wi++) {
-      const wp = M.proj(-0.28 + (wi % 3) * 0.24, 4.70 + Math.floor(wi / 3) * 0.56 + Math.sin(G.time + wi) * 0.02, 1);
+      const wp = M.proj(-0.28 + (wi % 3) * 0.24, 5.28 + Math.floor(wi / 3) * 0.54 + Math.sin(G.time + wi) * 0.02, 1);
       if (wp.z > 0.15) G.line(ctx, wp.x - 10, wp.y, wp.x + 10, wp.y, 'rgba(255,255,255,0.45)', 3);
     }
 
@@ -580,28 +591,56 @@
     // Glowing planet rim stroke
     G.circ(ctx, M.cx, M.cy, M.R, null, 'rgba(175,236,255,0.62)', 4.5);
 
-    // 5. Front-hemisphere connecting paths (Road -> Sea -> Orbit)
-    for (let i = 0; i < 16; i++) {
-      const style = i < 11 ? 'road' : i < 13 ? 'sea' : 'orbit';
-      drawArcSeg(ctx, M.nodes[i], M.nodes[(i + 1) % 16], style, true);
+    // 4. Front-hemisphere surface connecting paths (Land Road 0..11 -> Sea Waterway 11..13)
+    for (let i = 0; i < 13; i++) {
+      const style = i < 11 ? 'road' : 'sea';
+      drawArcSeg(ctx, M.nodes[i], M.nodes[i + 1], style, true);
     }
 
-    // 6. Front-hemisphere destination pins (depth-sorted back-to-front!)
+    // 5. Golden starry flight arc arching above Earth between Sky Clouds & Outer Space!
+    const skyP = projected[14].p, spcP = projected[15].p;
+    ctx.save();
+    ctx.lineCap = 'round';
+    ctx.setLineDash([10, 12]); ctx.lineDashOffset = -G.time * 28;
+    ctx.strokeStyle = '#ffe680'; ctx.lineWidth = 4.5;
+    ctx.beginPath();
+    ctx.moveTo(skyP.x, skyP.y);
+    ctx.quadraticCurveTo(M.cx, 108, spcP.x, spcP.y);
+    ctx.stroke();
+    // Subtle ascent/descent connectors when Under the Sea or Town faces front
+    const seaP = projected[13].p, townP = projected[0].p;
+    if (seaP.z > 0.12) {
+      ctx.globalAlpha = G.clamp((seaP.z - 0.12) * 2.5, 0, 0.72);
+      ctx.beginPath();
+      ctx.moveTo(seaP.x, seaP.y);
+      ctx.quadraticCurveTo(skyP.x - 45, (seaP.y + skyP.y) * 0.5, skyP.x, skyP.y);
+      ctx.stroke();
+    }
+    if (townP.z > 0.12) {
+      ctx.globalAlpha = G.clamp((townP.z - 0.12) * 2.5, 0, 0.72);
+      ctx.beginPath();
+      ctx.moveTo(spcP.x, spcP.y);
+      ctx.quadraticCurveTo(spcP.x + 35, (spcP.y + townP.y) * 0.5, townP.x, townP.y);
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    // 6. Front-hemisphere surface pins + always-visible Sky Clouds & Outer Space above the globe!
     M.frontPins = projected
-      .filter((it) => (it.n.alt > 1.01 ? it.p.z > 0 : it.p.z > 0.09))
-      .sort((a, b) => a.p.z - b.p.z);
+      .filter((it) => it.n.above || it.p.z > 0.09)
+      .sort((a, b) => (a.n.above ? 2 : a.p.z) - (b.n.above ? 2 : b.p.z));
     for (const it of M.frontPins) drawPin(ctx, it);
 
-    // 7. Player's current vehicle riding on top of the active node (when front-facing!)
+    // 7. Player's current vehicle riding on top of the active node
     const an = M.activeNode || M.nodes[0];
-    const ap = M.proj(an.lat, an.lon, an.alt);
-    if (ap.z > 0.08) {
+    const ap = M.nodePos(an);
+    if (an.above || ap.z > 0.08) {
       const vid = G.Play && G.Play.pickVehicleForScene ? G.Play.pickVehicleForScene(an.s) : G.save.vehicle;
-      const sc = 0.56 + 0.52 * G.clamp(ap.z, 0, 1);
+      const sc = an.above ? 1.04 : (0.56 + 0.52 * G.clamp(ap.z, 0, 1));
       const r = M.nodeR * sc;
       const bounce = Math.sin(G.time * 6) * 3;
       ctx.save();
-      ctx.globalAlpha = G.clamp((ap.z - 0.08) * 5, 0, 1);
+      ctx.globalAlpha = an.above ? 1 : G.clamp((ap.z - 0.08) * 5, 0, 1);
       G.drawVehicle(ctx, vid, ap.x, ap.y - r + 10 * sc + bounce, {
         color: G.vehicleColour(vid), skin: G.vehicleSkin(vid), tyre: G.save.tyre, size: G.save.size, wheelA: G.time * 3,
         look: G.PLAYER_LOOK, helmet: G.VEHICLES[vid].helmet, helmetColor: '#ffd23f', passengers: []
@@ -610,10 +649,10 @@
     }
 
     // 8. Title, subtle Spin hint, Coin Pill & UI Controls
-    G.txt(ctx, 'WHERE TO?', G.W / 2, 38, 38, '#fff', { stroke: 'rgba(15,10,45,0.65)', lw: 7 });
+    G.txt(ctx, 'WHERE TO?', G.W / 2, 34, 38, '#fff', { stroke: 'rgba(15,10,45,0.65)', lw: 7 });
     const hintAlpha = M.touched ? 0.55 : (0.75 + Math.sin(G.time * 4) * 0.25);
     ctx.save(); ctx.globalAlpha = hintAlpha;
-    G.txt(ctx, '◀  SPIN THE GLOBE!  ▶', G.W / 2, 72, 18, '#ffe680', { stroke: 'rgba(15,10,45,0.6)', lw: 4 });
+    G.txt(ctx, '◀  SPIN THE GLOBE!  ▶', G.W / 2, 66, 17, '#ffe680', { stroke: 'rgba(15,10,45,0.6)', lw: 4 });
     ctx.restore();
     coinPill(ctx, G.save.coins);
     M.ui.draw(ctx);
@@ -646,15 +685,15 @@
       if (p.moved <= 14 && !M.going && M.frontPins) {
         for (let i = M.frontPins.length - 1; i >= 0; i--) {
           const it = M.frontPins[i];
-          if (it.p.z < 0.14 && it.n.alt <= 1.01) continue;
-          const sc = 0.56 + 0.52 * G.clamp(it.p.z, 0, 1);
+          if (!it.n.above && it.p.z < 0.14) continue;
+          const sc = it.n.above ? 1.04 : (0.56 + 0.52 * G.clamp(it.p.z, 0, 1));
           const hitR = M.nodeR * sc + 16;
           if (G.dist(p.x, p.y, it.p.x, it.p.y) < hitR) {
             G.audio.ding(); G.say(it.n.s.name + '!');
             M.going = {
               node: it.n, t: 0,
-              lon0: M.rotLon, dLon: shortestAngleDiff(M.rotLon, it.n.lon),
-              lat0: M.rotLat, lat1: G.clamp(it.n.lat * 0.45, -0.32, 0.32)
+              lon0: M.rotLon, dLon: it.n.above ? 0 : shortestAngleDiff(M.rotLon, it.n.lon),
+              lat0: M.rotLat, lat1: it.n.above ? M.rotLat : G.clamp(it.n.lat * 0.45, -0.32, 0.32)
             };
             M.velLon = 0; M.velLat = 0;
             M.parts.burst(it.p.x, it.p.y, 18, { shape: 'star', colors: ['#ffd23f', '#fff', '#56ccf2'], speed: 260, size: 10, g: 180 });

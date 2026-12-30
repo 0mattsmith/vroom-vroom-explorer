@@ -1,5 +1,5 @@
 /* Offline cache so the game works without internet once loaded */
-const CACHE = 'vroom-v5';
+const CACHE = 'vroom-v6';
 const FILES = ['./', 'index.html', 'version.json', 'manifest.json', 'icon.svg', 'fonts/Fredoka.ttf',
   'audio/voice_index.json', 'audio/voice_pack.bin',
   'js/core.js', 'js/audio.js', 'js/data.js', 'js/art.js', 'js/vehicles.js', 'js/world.js', 'js/events.js', 'js/play.js', 'js/screens.js'];

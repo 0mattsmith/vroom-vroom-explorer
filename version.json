@@ -1,8 +1,8 @@
 {
-  "version": "3.1.0",
-  "build": 310,
-  "apkVersionCode": 5,
-  "notes": "Interactive Spinnable 3D Adventure Globe + Consistent Loudness-Normalised UK Neural Voice (Zero Voice Switching or Volume Drops)!",
+  "version": "3.1.1",
+  "build": 311,
+  "apkVersionCode": 6,
+  "notes": "Spinnable 3D Adventure Globe with Sky Clouds & Outer Space floating above the planet + Consistent Loudness-Normalised UK Neural Voice!",
   "baseUrl": "https://0mattsmith.github.io/vroom-vroom-explorer",
   "apkUrl": "https://github.com/0mattsmith/vroom-vroom-explorer/releases/latest/download/VroomVroomExplorer-KindleFire.apk",
   "winUrl": "https://github.com/0mattsmith/vroom-vroom-explorer/releases/latest/download/VroomVroomExplorer-Windows.exe",
