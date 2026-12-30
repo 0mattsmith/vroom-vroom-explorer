@@ -12,13 +12,18 @@
     farm:         { sky: ['#6cc2ff', '#fff1c9'], far: ['#a2d97f', '#86c962'], verge: '#7cc95a', vergeTop: '#6abb48', fg: '#62b842', sun: true },
     forest:       { sky: ['#56a8e6', '#d6f5e6'], far: ['#5f9e6a', '#4b8a57'], verge: '#5aa547', vergeTop: '#4c9a3c', fg: '#3f8a35', sun: true },
     mud:          { sky: ['#8a9fd0', '#f2d9b0'], stars: true, far: ['#8fa36a', '#7a8f56'], verge: '#7d8f45', vergeTop: '#6f7f3c', fg: '#5f7a34', sun: false },
-    dirttrack:    { sky: ['#4db8ff', '#ffe6b8'], far: ['#8ec96a', '#72b451'], verge: '#9a7042', vergeTop: '#74bf52', fg: '#68b447', sun: true, hills: 'whoops' },
+    dirttrack:    { sky: ['#4db8ff', '#ffe6b8'], far: ['#8ec96a', '#72b451'], verge: '#9a7042', vergeTop: '#74bf52', fg: '#68b447', sun: true, hills: 'dunes' },
+    bmx:          { sky: ['#4ec0f5', '#cfefff'], far: ['#b9c97a', '#9eb864'], verge: '#c8ae74', vergeTop: '#a4b85e', fg: '#b89d63', sun: true, hills: 'dunes' },
     monsterhills: { sky: ['#6e4bc9', '#ffb05c'], stars: true, far: ['#d4734a', '#b95938'], verge: '#e29849', vergeTop: '#f0aa56', fg: '#c97938', sun: true, hills: 'big' },
+    jurassic:     { sky: ['#42b89a', '#d4f5c4'], far: ['#3e8e5c', '#2f7a4b'], verge: '#558c3e', vergeTop: '#3f7d32', fg: '#39732c', sun: true, hills: 'whoops' },
+    safari:       { sky: ['#ff9838', '#ffeaa0'], far: ['#e09448', '#c97d36'], verge: '#d4a652', vergeTop: '#c49440', fg: '#b88836', sun: true },
     snow:         { sky: ['#7a86e0', '#eaf2ff'], stars: true, far: ['#ffffff', '#e2eef8'], verge: '#f4f8fc', vergeTop: '#ffffff', fg: '#eef5fb', sun: true, pale: true },
     beach:        { sky: ['#3cb4ff', '#ffe7b0'], far: ['#2f9be0', '#1f86cc'], verge: '#f2d590', vergeTop: '#f6df9e', fg: '#f0cf86', sun: true },
     site:         { sky: ['#7b5cd6', '#ffb36b'], stars: true, far: ['#a8b4c2', '#95a2b2'], verge: '#c9a26b', vergeTop: '#b88f58', fg: '#b88f58', sun: true },
     river:        { sky: ['#46baff', '#d8f5ff'], far: ['#93d678', '#74bf59'], verge: '#e8cc88', vergeTop: '#79c858', fg: '#72bf52', sun: true },
-    undersea:     { sky: ['#0f8ac4', '#083b6e'], far: ['#136296', '#0d4e7d'], verge: '#d8b46c', vergeTop: '#e4c37d', fg: '#c59e56', sun: false, undersea: true }
+    undersea:     { sky: ['#0f8ac4', '#083b6e'], far: ['#136296', '#0d4e7d'], verge: '#d8b46c', vergeTop: '#e4c37d', fg: '#c59e56', sun: false, undersea: true },
+    sky:          { sky: ['#2e96f5', '#c9ecff'], far: ['#d9f2ff', '#eaf8ff'], verge: '#a3ddff', vergeTop: '#ffffff', fg: '#eaf8ff', sun: true, skyMode: true },
+    space:        { sky: ['#0b0926', '#26185e'], stars: true, far: ['#1e144a', '#160f38'], verge: '#20154a', vergeTop: '#352470', fg: '#393259', sun: false, spaceMode: true }
   };
   W.BG = BG;
 
@@ -28,23 +33,33 @@
     forest:       ['PINE WOODS', 'MUSHROOM GLEN', 'ROCKY RIDGE'],
     mud:          ['MUDDY LANE', 'SQUELCHY BOG', 'SPLASHY WASH'],
     dirttrack:    ['START GATE', 'RAMP ALLEY', 'WHOOP VALLEY'],
+    bmx:          ['DUNE LAUNCH', 'BIG AIR RIDGE', 'STUNT VALLEY'],
     monsterhills: ['CANYON CLIMB', 'GIANT PEAKS', 'CRUSHER VALLEY'],
+    jurassic:     ['DINO GATE', 'FERN VALLEY', 'VOLCANO RIDGE'],
+    safari:       ['SAVANNAH TRAIL', 'WATERING HOLE', 'QUICKSAND PASS'],
     snow:         ['FROSTY VILLAGE', 'PENGUIN PASS', 'ICY PEAKS'],
     beach:        ['PROMENADE', 'SANDY COVE', 'CRAB BAY'],
     site:         ['CRANE YARD', 'BRICK LANE', 'DIGGER ZONE'],
     river:        ['HARBOUR DOCK', 'DOLPHIN BAY', 'LIGHTHOUSE COVE'],
-    undersea:     ['CORAL REEF', 'SUNKEN GALLEON', 'DEEP TRENCH']
+    undersea:     ['CORAL REEF', 'SUNKEN GALLEON', 'DEEP TRENCH'],
+    sky:          ['SUNNY CLOUDS', 'RAINBOW RIDGE', 'JET STREAM'],
+    space:        ['LAUNCH ORBIT', 'SATURN RINGS', 'ALIEN GALAXY']
   };
 
   const TERR = {
-    road:    { base: '#5d6169', edge: '#c9ccd2' },
-    dirt:    { base: '#b9875a', edge: '#9c6e45' },
-    snow:    { base: '#f3f7fb', edge: '#d6e4f0' },
-    mud:     { base: '#6e4824', edge: '#55361a' },
-    deepmud: { base: '#4c3015', edge: '#3a240f' },
-    sand:    { base: '#efd193', edge: '#d9b56e' },
-    water:   { base: '#2898e8', edge: '#7dd3ff' },
-    seabed:  { base: '#cfa963', edge: '#e2be79' }
+    road:      { base: '#5d6169', edge: '#c9ccd2' },
+    dirt:      { base: '#b9875a', edge: '#9c6e45' },
+    snow:      { base: '#f3f7fb', edge: '#d6e4f0' },
+    mud:       { base: '#6e4824', edge: '#55361a' },
+    deepmud:   { base: '#4c3015', edge: '#3a240f' },
+    sand:      { base: '#efd193', edge: '#d9b56e' },
+    ford:      { base: '#38a6e8', edge: '#9b7752' },
+    rocks:     { base: '#7f8791', edge: '#636b75' },
+    quicksand: { base: '#d9a441', edge: '#b8832a' },
+    water:     { base: '#2898e8', edge: '#7dd3ff' },
+    seabed:    { base: '#cfa963', edge: '#e2be79' },
+    sky:       { base: 'rgba(130,210,255,0.45)', edge: 'rgba(255,255,255,0.72)' },
+    space:     { base: 'rgba(22,16,58,0.58)', edge: 'rgba(135,105,235,0.45)' }
   };
   W.TERR = TERR;
 
@@ -56,7 +71,10 @@
     if (!mode) return 0;
     let raw = 0;
     if (mode === 'big') {
-      raw = Math.sin(x * 0.0032) * 44 + Math.sin(x * 0.0071 + 1.2) * 22;
+      raw = Math.sin(x * 0.0032) * 48 + Math.sin(x * 0.0071 + 1.2) * 24;
+    } else if (mode === 'dunes') {
+      // Steep hill-climb sand/dirt dune crests that naturally launch BMX/dirt bikes into the air!
+      raw = Math.sin(x * 0.0046) * 52 + Math.sin(x * 0.0096 + 0.7) * 24;
     } else if (mode === 'whoops') {
       raw = Math.sin(x * 0.0065) * 22 + Math.sin(x * 0.014) * 10;
     }
@@ -119,6 +137,58 @@
     if (id === 'undersea') {
       fillHills(ctx, 330, [[2, 24, 0], [5, 12, 1]], '#145a8a');
       fillHills(ctx, 375, [[3, 18, 2], [6, 9, 0.4]], '#0f4872');
+      return;
+    }
+    if (id === 'sky') {
+      // Giant sunlit rainbow arcs & layered fluffy cloud horizon!
+      const rcols = ['#ff595e', '#ff924c', '#ffca3a', '#8ac926', '#1982c4', '#6a4c93'];
+      [420, 1220].forEach((rx) => {
+        rcols.forEach((rc, i) => {
+          ctx.beginPath(); ctx.arc(rx, 430, 210 - i * 11, Math.PI, 0);
+          ctx.strokeStyle = rc; ctx.lineWidth = 11; ctx.globalAlpha = 0.55; ctx.stroke();
+        });
+      });
+      ctx.globalAlpha = 1;
+      for (let x = 0; x <= TW; x += 90) { G.circ(ctx, x, 392 + Math.sin(x * 0.02) * 18, 56, 'rgba(255,255,255,0.75)'); }
+      return;
+    }
+    if (id === 'space') {
+      // Distant ringed Saturn, colourful planets, and glowing nebula swirls!
+      G.ell(ctx, 340, 230, 160, 44, 'rgba(155,93,229,0.22)', null, 0, -0.2);
+      G.ell(ctx, 1180, 260, 190, 52, 'rgba(46,196,182,0.18)', null, 0, 0.15);
+      // Ringed planet (Saturn)
+      G.circ(ctx, 460, 245, 56, '#f4a261');
+      G.ell(ctx, 460, 245, 98, 20, null, '#ffe082', 8, -0.22);
+      // Blue-green Earth in the distance
+      G.circ(ctx, 1080, 230, 44, '#2f80ed');
+      G.circ(ctx, 1068, 222, 16, '#4cc93f'); G.circ(ctx, 1096, 240, 13, '#4cc93f');
+      // Red Mars moon
+      G.circ(ctx, 1420, 285, 28, '#e76f51'); G.circ(ctx, 1412, 278, 7, '#c45136');
+      fillHills(ctx, 390, [[3, 18, 0.6], [6, 9, 1.4]], '#281c59');
+      return;
+    }
+    if (id === 'jurassic') {
+      // Smoking cartoon volcano + tropical peaks!
+      [380, 1160].forEach((vx) => {
+        wrap(vx, (px) => {
+          G.poly(ctx, [px - 180, 420, px - 38, 175, px + 38, 175, px + 180, 420], '#4a5a52');
+          G.poly(ctx, [px - 26, 175, px + 26, 175, px + 14, 210, px, 196, px - 16, 214], '#ff6b1a');
+          G.circ(ctx, px - 10, 152, 24, 'rgba(255,255,255,0.6)');
+          G.circ(ctx, px + 18, 132, 30, 'rgba(255,255,255,0.5)');
+        });
+      });
+      fillHills(ctx, 355, [[2, 22, 0.4], [5, 11, 1.2]], b.far[0]);
+      fillHills(ctx, 390, [[3, 14, 2], [7, 7, 0.5]], b.far[1]);
+      return;
+    }
+    if (id === 'safari') {
+      // Distant Kilimanjaro peak + warm golden savannah hills
+      wrap(780, (px) => {
+        G.poly(ctx, [px - 230, 410, px - 60, 210, px + 60, 210, px + 230, 410], '#b5744a');
+        G.poly(ctx, [px - 56, 210, px + 56, 210, px + 76, 244, px, 232, px - 72, 244], '#fff3e0');
+      });
+      fillHills(ctx, 365, [[2, 16, 0], [5, 8, 1]], b.far[0]);
+      fillHills(ctx, 392, [[3, 12, 2], [7, 6, 0.4]], b.far[1]);
       return;
     }
     if (id === 'monsterhills') {
@@ -247,14 +317,86 @@
         }
         for (let i = 0; i < 30; i++) { const x = r() * TW; wrap(x, (px) => { for (let k = 0; k < 4; k++) G.line(ctx, px + k * 5, GY, px + k * 6 - 4, GY - 30 - k * 4, '#6f8a3a', 3); G.ell(ctx, px + 10, GY - 36, 3, 8, '#7a4a22'); }); }
         break;
-      case 'dirttrack': {
-        for (let i = 0; i < 14; i++) { const x = (i / 14) * TW + r() * 40; wrap(x, (px) => pine(ctx, px, GY + 2, 0.75 + r() * 0.45, '#388e4d')); }
+      case 'dirttrack': case 'bmx': {
+        if (id === 'dirttrack') {
+          for (let i = 0; i < 14; i++) { const x = (i / 14) * TW + r() * 40; wrap(x, (px) => pine(ctx, px, GY + 2, 0.75 + r() * 0.45, '#388e4d')); }
+        } else {
+          // Sandy dune grass clumps like the hill-climb screenshot!
+          for (let i = 0; i < 24; i++) {
+            const x = (i / 24) * TW + r() * 30;
+            wrap(x, (px) => {
+              for (let k = -2; k <= 2; k++) G.line(ctx, px + k * 4, GY + 4, px + k * 8 + 6, GY - 24 - Math.abs(k) * 4, '#d9d48b', 3);
+            });
+          }
+        }
         // colourful race bunting & flags
         for (let x = 60; x < TW; x += 260) {
           wrap(x, (px) => {
             G.fillRR(ctx, px - 3, GY - 95, 6, 95, 2, '#eee');
             const fc = ['#ff4d6d', '#ffd23f', '#2f80ed', '#4cc93f'][Math.floor(px / 260) % 4];
             G.poly(ctx, [px + 3, GY - 95, px + 44, GY - 82, px + 3, GY - 68], fc);
+          });
+        }
+        break;
+      }
+      case 'jurassic': {
+        // Giant tropical palms, giant ferns & peeking friendly Brachiosaurus!
+        for (let i = 0; i < 16; i++) {
+          const x = (i / 16) * TW + r() * 40;
+          wrap(x, (px) => {
+            ctx.beginPath(); ctx.moveTo(px, GY + 4); ctx.quadraticCurveTo(px + 14, GY - 65, px + 6, GY - 125); ctx.strokeStyle = '#7a4a22'; ctx.lineWidth = 10; ctx.stroke();
+            for (let k = 0; k < 5; k++) { ctx.save(); ctx.translate(px + 6, GY - 125); ctx.rotate(-2.6 + k * 0.65); G.ell(ctx, 30, 0, 34, 9, '#2d9348'); ctx.restore(); }
+          });
+        }
+        // Friendly long-neck Brachiosaurus peeking above the ferns!
+        [440, 1240].forEach((dx) => {
+          wrap(dx, (px) => {
+            G.ell(ctx, px, GY - 24, 52, 28, '#5bbf6a');
+            ctx.beginPath(); ctx.moveTo(px + 26, GY - 34); ctx.quadraticCurveTo(px + 54, GY - 105, px + 70, GY - 146);
+            ctx.strokeStyle = '#5bbf6a'; ctx.lineWidth = 22; ctx.lineCap = 'round'; ctx.stroke();
+            G.ell(ctx, px + 80, GY - 148, 18, 11, '#5bbf6a');
+            G.circ(ctx, px + 85, GY - 151, 3, '#2b2b38');
+          });
+        });
+        break;
+      }
+      case 'safari': {
+        // Iconic flat-topped African Acacia trees & distant giraffe silhouettes
+        for (let i = 0; i < 10; i++) {
+          const x = (i / 10) * TW + r() * 60;
+          wrap(x, (px) => {
+            G.fillRR(ctx, px - 6, GY - 76, 12, 78, 3, '#7a4a22');
+            G.line(ctx, px, GY - 54, px - 36, GY - 82, '#7a4a22', 6);
+            G.line(ctx, px, GY - 56, px + 38, GY - 84, '#7a4a22', 6);
+            G.ell(ctx, px, GY - 90, 68, 16, '#5c913b');
+            G.ell(ctx, px - 32, GY - 86, 36, 12, '#6ca347');
+            G.ell(ctx, px + 34, GY - 86, 36, 12, '#6ca347');
+          });
+        }
+        break;
+      }
+      case 'sky': {
+        // Cheerful hot air balloons floating in the sky!
+        const bcols = ['#ff595e', '#ffd23f', '#9b5de5', '#2ec4b6'];
+        for (let i = 0; i < 5; i++) {
+          const x = 160 + i * 310, y = 210 + (i % 2) * 55, c = bcols[i % bcols.length];
+          wrap(x, (px) => {
+            G.circ(ctx, px, y, 36, c);
+            G.ell(ctx, px, y, 16, 36, 'rgba(255,255,255,0.32)');
+            G.line(ctx, px - 10, y + 34, px - 8, y + 52, '#8a5a2b', 2);
+            G.line(ctx, px + 10, y + 34, px + 8, y + 52, '#8a5a2b', 2);
+            G.fillRR(ctx, px - 11, y + 50, 22, 16, 3, '#c88a48');
+          });
+        }
+        break;
+      }
+      case 'space': {
+        // Little moon craters & glowing crystal spires along the lunar horizon
+        for (let i = 0; i < 12; i++) {
+          const x = (i / 12) * TW + r() * 50;
+          wrap(x, (px) => {
+            G.ell(ctx, px, GY - 6, 30, 10, '#493c78');
+            if (i % 3 === 0) G.poly(ctx, [px - 8, GY - 8, px, GY - 54, px + 10, GY - 8], '#6cf4ff');
           });
         }
         break;
@@ -387,7 +529,7 @@
       G.circ(ctx, sx - 14, sy - 6, 5, '#7a5a00'); G.circ(ctx, sx + 14, sy - 6, 5, '#7a5a00');
       ctx.beginPath(); ctx.arc(sx, sy + 6, 16, 0.2, Math.PI - 0.2); ctx.strokeStyle = '#7a5a00'; ctx.lineWidth = 4; ctx.lineCap = 'round'; ctx.stroke();
     }
-    for (const c of W.clouds) {
+    if (!b.spaceMode) for (const c of W.clouds) {
       c.x += c.v * (1 / 60);
       const x = ((c.x - camX * 0.06) % 2400 + 2400) % 2400 - 200;
       if (x > G.W + 200) continue;
@@ -471,9 +613,21 @@
       if (sx > x0 - 140 && sx < x1 + 140) {
         const ey = W.elevAt(sx);
         const py = W.VERGE_TOP + 12 + ey;
-        G.fillRR(ctx, sx - 5, py - 68, 10, 74, 3, '#8a5a2b');
-        G.fillRR(ctx, sx - 82, py - 92, 164, 36, 12, '#fff9e6', '#ffb400', 3);
-        G.txt(ctx, areas[ai], sx, py - 73, 16, '#5a3fa0');
+        if (W.bgId === 'jurassic' && ai === 0) {
+          // Iconic Dino Park Entrance Arch with glowing torches!
+          G.fillRR(ctx, sx - 96, py - 150, 22, 160, 5, '#6b4226');
+          G.fillRR(ctx, sx + 74, py - 150, 22, 160, 5, '#6b4226');
+          G.fillRR(ctx, sx - 108, py - 168, 216, 44, 12, '#8a5a2b', '#ffd23f', 3);
+          G.txt(ctx, 'DINO PARK', sx, py - 145, 24, '#ffd23f');
+          for (const tx of [sx - 85, sx + 85]) {
+            G.circ(ctx, tx, py - 178, 13, '#ff6b1a');
+            G.circ(ctx, tx, py - 180 + Math.sin(G.time * 12) * 2, 7, '#fff6a0');
+          }
+        } else {
+          G.fillRR(ctx, sx - 5, py - 68, 10, 74, 3, '#8a5a2b');
+          G.fillRR(ctx, sx - 82, py - 92, 164, 36, 12, '#fff9e6', '#ffb400', 3);
+          G.txt(ctx, areas[ai], sx, py - 73, 16, '#5a3fa0');
+        }
       }
     }
 
@@ -540,6 +694,14 @@
             G.line(ctx, x + 96, vy + 10, x + 96, vy - 30, '#888', 4);
             for (let k = 0; k < 5; k++) G.fillRR(ctx, x + 4 + k * 18, vy - 26, 18, 12, 0, k % 2 ? '#fff' : '#e63946');
           }
+          break;
+        case 'sky':
+          G.circ(ctx, x + h * 40, vy + 18, 22 + h * 14, 'rgba(255,255,255,0.85)');
+          G.circ(ctx, x + h * 40 + 24, vy + 22, 16 + h * 8, 'rgba(255,255,255,0.85)');
+          break;
+        case 'space':
+          if (h > 0.55) G.ell(ctx, x + 36, vy + 18, 20, 7, '#4c3e82');
+          if (h < 0.3) G.starPath(ctx, x + 76, vy + 14, 7, 3, 4), (ctx.fillStyle = '#6cf4ff'), ctx.fill();
           break;
         default:
           if (h > 0.5) bush(ctx, x + h * 50, vy + 10, W.bgId === 'mud' ? '#6f8a3a' : '#3e8f3a');
@@ -622,6 +784,54 @@
           ctx.strokeStyle = 'rgba(190,150,80,0.45)'; ctx.lineWidth = 3;
           for (let x = Math.floor(a / 70) * 70; x < b2; x += 70) { const h = G.hash(x * 5); ctx.beginPath(); ctx.arc(x, T + 40 + h * 140 + W.elevAt(x), 20, Math.PI * 1.15, Math.PI * 1.85); ctx.stroke(); }
           break;
+        case 'ford': {
+          // Shallow sparkling river ford with visible smooth riverbed stones!
+          fillRibbon(ctx, a, b2, T + 18, B - 18, 'rgba(72,188,248,0.82)');
+          for (let x = Math.floor(a / 75) * 75; x < b2; x += 75) {
+            const h = G.hash(x * 9), ey = W.elevAt(x);
+            G.ell(ctx, x + 20, T + 34 + h * 140 + ey, 16, 8, 'rgba(130,115,92,0.55)');
+            const dr = Math.sin(G.time * 3 + h * 6) * 14;
+            G.line(ctx, x + dr, T + 26 + h * 150 + ey, x + 28 + dr, T + 26 + h * 150 + ey, 'rgba(255,255,255,0.65)', 3);
+          }
+          break;
+        }
+        case 'rocks': {
+          // Chunky boulder-strewn rock-crawling terrain!
+          for (let x = Math.floor(a / 65) * 65; x < b2; x += 65) {
+            const h = G.hash(x * 13), ey = W.elevAt(x);
+            const ry = T + 30 + h * 145 + ey;
+            G.ell(ctx, x + 24, ry, 24 + h * 12, 13 + h * 6, '#949ca6', '#5e656e', 2.5);
+            G.ell(ctx, x + 18, ry - 4, 10, 5, 'rgba(255,255,255,0.22)');
+          }
+          break;
+        }
+        case 'quicksand': {
+          // Swirling bubbling golden quicksand!
+          for (let x = Math.floor(a / 95) * 95; x < b2; x += 95) {
+            const h = G.hash(x * 17), ey = W.elevAt(x);
+            const qx = x + 36, qy = T + 38 + h * 135 + ey;
+            const pul = (G.time * 0.9 + h) % 1;
+            G.ell(ctx, qx, qy, 34, 13, '#bd892c');
+            G.ell(ctx, qx, qy, 20, 7, '#a3711f');
+            G.circ(ctx, qx + (h - 0.5) * 26, qy - pul * 8, 4 + pul * 7, null, 'rgba(255,240,180,' + (0.65 * (1 - pul)) + ')', 2.5);
+          }
+          break;
+        }
+        case 'sky': {
+          for (let x = Math.floor(a / 130) * 130; x < b2; x += 130) {
+            const h = G.hash(x * 7);
+            const sx = x - ((G.time * 70) % 130);
+            G.line(ctx, sx, T + 34 + h * 150, sx + 48, T + 34 + h * 150, 'rgba(255,255,255,0.55)', 3.5);
+          }
+          break;
+        }
+        case 'space': {
+          for (let x = Math.floor(a / 80) * 80; x < b2; x += 80) {
+            const h = G.hash(x * 11);
+            G.circ(ctx, x + h * 40, T + 24 + h * 165, 2 + (h > 0.7 ? 2 : 0), h > 0.5 ? '#ffe680' : '#a8e8ff');
+          }
+          break;
+        }
       }
       if (i > 0 && s.x0 >= x0 && s.x0 <= x1) {
         const ey = W.elevAt(s.x0);
@@ -644,6 +854,14 @@
       const h = G.hash(x * 13), ey = W.elevAt(x);
       if (W.bgId === 'undersea') {
         if (h > 0.55) G.circ(ctx, x + 20, G.ROAD_BOT + 24 + ey, 12, ['#ff6fae', '#ffd23f', '#2ec4b6'][(x / 60) % 3 | 0]);
+        continue;
+      }
+      if (W.bgId === 'sky') {
+        G.circ(ctx, x + 20, G.ROAD_BOT + 26 + ey, 22 + h * 12, 'rgba(255,255,255,0.9)');
+        continue;
+      }
+      if (W.bgId === 'space') {
+        if (h > 0.5) G.ell(ctx, x + 22, G.ROAD_BOT + 26 + ey, 16, 6, '#504578');
         continue;
       }
       if (W.bgId === 'snow' || W.bgId === 'beach' || W.bgId === 'site' || W.bgId === 'monsterhills') {

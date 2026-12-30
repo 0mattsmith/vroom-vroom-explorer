@@ -111,12 +111,16 @@
     onArrive() {
       const P = this.P;
       if (P.geo.helmet) {
-        const gearWord = P.geo.lifejacket ? 'lifejacket' : 'helmet';
-        P.prompt(gearWord.toUpperCase(), P.geo.lifejacket ? 'lifejacket' : 'helmet',
-          P.geo.lifejacket
-            ? ('Let\'s put your lifejacket on first' + G.commaName() + ', so you stay safe on the water!')
-            : ('Let\'s put your helmet on first' + G.commaName() + '! Drag the helmet onto your head.'));
-        this.helmet = this.addDrag({ x: P.car.x + P.geo.front + 70, y: 655, w: 70, h: 60, kind: gearWord });
+        const isLJ = !!P.geo.lifejacket, isAstro = !!P.geo.astronaut;
+        const iconName = isLJ ? 'lifejacket' : isAstro ? 'spacehelmet' : 'helmet';
+        const word = isLJ ? 'LIFEJACKET' : isAstro ? 'SPACE HELMET' : 'HELMET';
+        const sayTxt = isLJ
+          ? ('Let\'s put your lifejacket on first' + G.commaName() + ', so you stay safe on the water!')
+          : isAstro
+          ? ('Let\'s put your space helmet on first' + G.commaName() + '! Drag the helmet onto your head.')
+          : ('Let\'s put your helmet on first' + G.commaName() + '! Drag the helmet onto your head.');
+        P.prompt(word, iconName, sayTxt);
+        this.helmet = this.addDrag({ x: P.car.x + P.geo.front + 70, y: 655, w: 70, h: 60, kind: iconName });
         this.helmet.homeX = this.helmet.x;
       } else {
         P.prompt('SEATBELT', 'belt', 'Let\'s put your seatbelt on first' + G.commaName() + '! Give the driver a tap.');
@@ -168,7 +172,7 @@
     }
     drawFront(ctx) {
       if (!this.active) return;
-      if (this.helmet && !this.helmet.hidden) lift(ctx, this.helmet, () => G.Art.icon(ctx, this.P.geo.lifejacket ? 'lifejacket' : 'helmet', 0, 0, 80, { color: this.P.car.helmetColor }));
+      if (this.helmet && !this.helmet.hidden) lift(ctx, this.helmet, () => G.Art.icon(ctx, this.helmet.kind || 'helmet', 0, 0, 80, { color: this.P.car.helmetColor }));
       if (this.belt) {
         const h = this.P.driverHeadWorld();
         const s = 1 + Math.sin(G.time * 6) * 0.1;
@@ -273,11 +277,21 @@
         G.line(ctx, jx - 36, 436, jx + 38, 436, 'rgba(0,0,0,0.15)', 2);
       } else if (this.P.def.mode === 'sub') {
         G.ell(ctx, this.x, 456, 48, 16, '#e2be79');
+      } else if (this.P.def.mode === 'air') {
+        // Floating hot air balloon basket in the clouds!
+        const bx = this.x, by = d.y - 76;
+        G.circ(ctx, bx, by, 34, '#ff6fae');
+        G.ell(ctx, bx, by, 14, 34, 'rgba(255,255,255,0.35)');
+        G.line(ctx, bx - 14, by + 30, bx - 14, d.y + 18, '#8a5a2b', 2.5);
+        G.line(ctx, bx + 14, by + 30, bx + 14, d.y + 18, '#8a5a2b', 2.5);
+        G.fillRR(ctx, bx - 22, d.y + 14, 44, 30, 5, '#c88a48', OUT, 2);
+      } else if (this.P.def.mode === 'space') {
+        G.ell(ctx, this.x, 456, 52, 16, '#64549c');
       }
       if (d.hidden || d.pid != null) return;
       const near = Math.abs(this.P.car.x - this.x) < 920;
       G.Art.kid(ctx, d.x, d.y + 45, 1.05, this.look, near ? 'wave' : 'stand');
-      if (this.P.def.mode === 'sub') {
+      if (this.P.def.mode === 'sub' || this.P.def.mode === 'space') {
         G.circ(ctx, d.x, d.y - 38, 25, 'rgba(185,245,255,0.34)', '#bfefff', 2.5);
         G.ell(ctx, d.x - 8, d.y - 47, 7, 4, 'rgba(255,255,255,0.75)', null, 0, -0.5);
       }
@@ -772,11 +786,14 @@
       super(P, x, o);
       this.width = 420; this.n = 6; this.binned = 0; this.bx = x + 210; this.by = 450; this.lid = 0; this.canEarly = true;
       this.aquatic = P.def.mode === 'water' || P.def.mode === 'sub';
+      this.cosmic = P.def.mode === 'space';
       const kinds = G.shuffle(LITTER.slice());
       for (let i = 0; i < this.n; i++) this.addDrag({ x: x + 60 + i * 62 + G.rnd(-10, 10), y: G.rnd(RT() + 40, RB() - 30), w: 44, h: 44, kind: kinds[i] });
     }
     onArrive() {
-      if (this.aquatic) {
+      if (this.cosmic) {
+        this.P.prompt('SPACE JUNK', null, 'Oh dear' + G.commaName() + ', there\'s space junk floating around! Let\'s pop it into the recycling satellite!');
+      } else if (this.aquatic) {
         this.P.prompt('CLEAN SEA', null, 'Oh dear' + G.commaName() + ', there\'s rubbish in the water! Let\'s pop it into the recycling net to keep the sea clean!');
       } else {
         this.P.prompt('BIN', null, 'Oh dear, there\'s rubbish on the way! Let\'s pop it all into the bin.');
@@ -805,6 +822,19 @@
     update(dt) { super.update(dt); this.lid = Math.max(0, this.lid - dt * 2); }
     drawBack(ctx) {
       const x = this.bx, y = this.by;
+      if (this.cosmic) {
+        const bob = Math.sin(G.time * 2.4) * 5;
+        ctx.save(); ctx.translate(x, y - 40 + bob);
+        // Solar panels + glowing space recycling satellite!
+        G.fillRR(ctx, -86, -18, 42, 36, 5, '#2f80ed', '#bfe6ff', 2);
+        G.fillRR(ctx, 44, -18, 42, 36, 5, '#2f80ed', '#bfe6ff', 2);
+        G.fillRR(ctx, -40, -36, 80, 72, 16, '#cfd8e3', OUT, 2.5);
+        G.circ(ctx, 0, 0, 22, this.near || this.lid > 0 ? '#ffd23f' : '#7b5cd6');
+        G.line(ctx, 0, -36, 0, -56, '#cfd8e3', 4); G.circ(ctx, 0, -58, 6, '#4cc93f');
+        if (this.active && !this.done) G.txt(ctx, this.binned + '/' + this.n, 0, -78, 26, '#fff', { stroke: OUT });
+        ctx.restore();
+        return;
+      }
       if (this.aquatic) {
         const bob = Math.sin(G.time * 2.5) * 4;
         ctx.save(); ctx.translate(x, y + bob);
@@ -969,14 +999,19 @@
   }
 
   const CROSS_ANIMALS = {
-    ducks:    { list: ['duck', 'duckling', 'duckling', 'duckling'], label: 'ducks', snd: () => G.audio.quack() },
-    cows:     { list: ['cow', 'cow'], label: 'cows', snd: () => G.audio.moo() },
-    penguins: { list: ['penguin', 'penguin', 'penguin', 'penguin'], label: 'penguins', snd: () => G.audio.squeak() },
-    crabs:    { list: ['crab', 'crab', 'crab', 'crab'], label: 'crabs', snd: () => G.audio.cluck() },
-    dolphins: { list: ['dolphin', 'dolphin', 'dolphin'], label: 'dolphins', snd: () => G.audio.dolphinSnd() },
-    turtles:  { list: ['turtle', 'turtle', 'turtle', 'turtle'], label: 'sea turtles', snd: () => G.audio.bubble() },
-    octopus:  { list: ['octopus', 'octopus', 'octopus'], label: 'octopuses', snd: () => G.audio.bubble() },
-    fish:     { list: ['fish', 'fish', 'fish', 'fish'], label: 'little fish', snd: () => G.audio.bubble() }
+    ducks:       { list: ['duck', 'duckling', 'duckling', 'duckling'], label: 'ducks', snd: () => G.audio.quack() },
+    cows:        { list: ['cow', 'cow'], label: 'cows', snd: () => G.audio.moo() },
+    penguins:    { list: ['penguin', 'penguin', 'penguin', 'penguin'], label: 'penguins', snd: () => G.audio.squeak() },
+    crabs:       { list: ['crab', 'crab', 'crab', 'crab'], label: 'crabs', snd: () => G.audio.cluck() },
+    dolphins:    { list: ['dolphin', 'dolphin', 'dolphin'], label: 'dolphins', snd: () => G.audio.dolphinSnd() },
+    turtles:     { list: ['turtle', 'turtle', 'turtle', 'turtle'], label: 'sea turtles', snd: () => G.audio.bubble() },
+    octopus:     { list: ['octopus', 'octopus', 'octopus'], label: 'octopuses', snd: () => G.audio.bubble() },
+    fish:        { list: ['fish', 'fish', 'fish', 'fish'], label: 'little fish', snd: () => G.audio.bubble() },
+    dinos:       { list: ['brachio', 'triceratops', 'stego', 'trex'], label: 'dinosaurs', snd: () => G.audio.roar() },
+    safari:      { list: ['giraffe', 'elephant', 'zebra', 'lion'], label: 'safari animals', snd: () => G.audio.roar() },
+    elephants:   { list: ['elephant', 'rhino', 'zebra'], label: 'safari animals', snd: () => G.audio.roar() },
+    birds:       { list: ['bird', 'bird', 'bird', 'bird'], label: 'birds', snd: () => G.audio.chirp() },
+    aliens:      { list: ['alien', 'alien', 'alien'], label: 'friendly aliens', snd: () => G.audio.alienSnd() }
   };
   class Crossing extends Ev {
     constructor(P, x, o) {
@@ -984,11 +1019,12 @@
       this.animal = (o && o.animal) || 'ducks'; this.width = 140; this.crossed = 0;
       this.cfg = CROSS_ANIMALS[this.animal] || CROSS_ANIMALS.ducks;
       this.aquatic = P.def.mode === 'water' || P.def.mode === 'sub';
-      this.list = this.cfg.list.map((k, i) => ({ kind: k, x: x + 70 + (i % 2) * 20 - 10, y: 720 + i * (k === 'cow' ? 95 : 58), alpha: 1, counted: false }));
-      this.speed = this.animal === 'cows' ? 55 : this.animal === 'dolphins' ? 82 : 68;
+      this.aerial = P.def.mode === 'air' || P.def.mode === 'space';
+      this.list = this.cfg.list.map((k, i) => ({ kind: k, x: x + 70 + (i % 2) * 20 - 10, y: 720 + i * (k === 'cow' || k === 'brachio' || k === 'elephant' ? 98 : 62), alpha: 1, counted: false }));
+      this.speed = this.animal === 'cows' ? 55 : this.animal === 'dolphins' || this.animal === 'birds' ? 84 : 68;
     }
     onArrive() {
-      const verb = this.aquatic ? 'swim across' : 'cross';
+      const verb = this.aquatic ? 'swim across' : this.P.def.mode === 'air' ? 'fly across' : this.P.def.mode === 'space' ? 'float across' : 'cross';
       this.P.prompt('WAIT', null, 'Stop' + G.commaName() + '! Let\'s wait for the ' + this.cfg.label + ' to ' + verb + '.');
       this.sndT = 0;
     }
@@ -1009,16 +1045,17 @@
       return false;
     }
     drawGround(ctx) {
-      if (this.aquatic) {
+      if (this.aquatic || this.aerial) {
         for (let y = RT() + 20; y < RB() - 16; y += 34) {
-          G.circ(ctx, this.x + 30, y, 6, 'rgba(255,255,255,0.45)');
-          G.circ(ctx, this.x + 120, y, 6, 'rgba(255,255,255,0.45)');
+          G.circ(ctx, this.x + 30, y, 6, this.aerial ? 'rgba(255,230,120,0.65)' : 'rgba(255,255,255,0.45)');
+          G.circ(ctx, this.x + 120, y, 6, this.aerial ? 'rgba(255,230,120,0.65)' : 'rgba(255,255,255,0.45)');
         }
         return;
       }
       for (let y = RT() + 14; y < RB() - 14; y += 30) G.fillRR(ctx, this.x + 20, y, 110, 16, 3, this.P.def.terrain === 'road' || this.animal === 'ducks' ? '#fff' : 'rgba(255,255,255,0.7)');
     }
     drawBack(ctx) {
+      if (this.aerial) return;
       if (this.aquatic) {
         for (const px of [this.x + 14, this.x + 136]) {
           ctx.save(); ctx.translate(px, G.World.VERGE_TOP + 26); ctx.scale(0.85, 0.85); G.OBST.buoy.draw(ctx); ctx.restore();
@@ -1611,10 +1648,151 @@
     }
   }
 
+  // ---------------- Rainbow / Star Boost Ring (Sky & Space!) ----------------
+  class BoostRing extends Ev {
+    constructor(P, x, o) {
+      super(P, x, o);
+      this.blocks = false;
+      this.width = 90;
+      this.ry = G.rnd(G.LANE_MIN + 24, G.LANE_MAX - 24);
+      this.space = P.def.mode === 'space';
+      this.hit = false;
+    }
+    zone() { return [this.x - 240, this.x + 240]; }
+    update(dt) {
+      super.update(dt);
+      const car = this.P.car;
+      if (!this.hit && Math.abs(car.x - this.x) < 58 && Math.abs((car.y - 36) - (this.ry - 36)) < 74) {
+        this.hit = true;
+        this.done = true;
+        G.audio.ringSnd();
+        car.v = (car.facing || 1) * Math.max(Math.abs(car.v) * 1.35, 420);
+        this.P.parts.burst(this.x, this.ry - 36, 22, { shape: 'star', colors: ['#ff595e', '#ffd23f', '#4cc93f', '#56ccf2', '#ff6fae'], speed: 320, size: 10, g: 80 });
+        this.P.addCoins(8, this.x, this.ry - 48);
+        this.P.parts.add({ shape: 'text', text: this.space ? 'WARP!' : 'ZOOM!', x: this.x, y: this.ry - 90, vy: -60, g: 0, life: 1.2, size: 34, color: '#ffd23f', stroke: '#5a3fa0' });
+        if (!this.P.jumpSayT || G.time - this.P.jumpSayT > 4.5) {
+          this.P.jumpSayT = G.time;
+          G.say(this.space ? 'Zoom! Super space flying!' : 'Wheee! Rainbow boost ring!');
+        }
+      }
+    }
+    drawBack(ctx) {
+      const x = this.x, y = this.ry - 34;
+      const cols = this.space ? ['#9b5de5', '#6cf4ff', '#ffd23f'] : ['#ff595e', '#ffd23f', '#4cc93f', '#2f80ed'];
+      ctx.save(); ctx.translate(x, y);
+      if (this.hit) ctx.globalAlpha = 0.3;
+      cols.forEach((c, i) => G.ell(ctx, 0, 0, 22 - i * 3, 62 - i * 7, null, c, 5));
+      if (!this.hit) G.Art.coin(ctx, 0, Math.sin(G.time * 5) * 5, 18);
+      ctx.restore();
+    }
+  }
+
+  // ---------------- Safari 4x4 Quicksand Winch Rescue ----------------
+  class Winch extends Ev {
+    constructor(P, x, o) {
+      super(P, x, o);
+      this.width = 250;
+      this.canEarly = true;
+      this.tx = this.dir === -1 ? x - 34 : x + this.width + 34;
+      this.ty = G.World.VERGE_TOP + 12;
+      this.hook = null;
+      this.pulling = 0;
+      this.hooked = false;
+    }
+    zone() { return [this.x - 420, this.x + this.width + 420]; }
+    ensureHook() {
+      if (this.hook) return;
+      const fp = this.P.carPoint(this.P.geo.front + 14, -22);
+      this.hook = this.addDrag({ x: fp.x, y: fp.y, w: 54, h: 54, kind: 'hook' });
+    }
+    onArrive() {
+      this.ensureHook();
+      G.audio.spin();
+      this.P.prompt('WINCH!', null, 'Uh-oh' + G.commaName() + ', bubbling quicksand! Drag the silver winch hook onto the tree to pull us out!');
+    }
+    onDown(p, w) {
+      if (!this.hook && !this.done && !this.hooked) this.ensureHook();
+      return super.onDown(p, w);
+    }
+    onDrop(d, w) {
+      if (this.hooked) return false;
+      if (G.dist(w.x, w.y, this.tx, this.ty - 32) < 120) {
+        this.markEarly(this.tx, this.ty - 70);
+        this.hooked = true;
+        d.locked = true; d.x = this.tx; d.y = this.ty - 24;
+        this.pulling = 0.001;
+        this.startCarX = this.P.car.x;
+        this.targetCarX = this.dir === -1 ? (this.x - this.P.geo.front - 20) : (this.x + this.width + this.P.geo.front + 20);
+        G.audio.snap(); G.audio.winchSnd();
+        this.P.prompt('PULLING!', null, 'Pull, pull, pull! Right out of the quicksand!');
+        return true;
+      }
+      return false;
+    }
+    update(dt) {
+      super.update(dt);
+      if (this.hook && !this.hooked && this.hook.pid == null && !this.hook.returning) {
+        const fp = this.P.carPoint(this.P.geo.front + 14, -22);
+        this.hook.x = fp.x; this.hook.y = fp.y; this.hook.homeX = fp.x; this.hook.homeY = fp.y;
+      }
+      if (this.pulling > 0 && !this.done) {
+        this.pulling += dt;
+        const e = G.easeInOut(Math.min(1, this.pulling / 1.15));
+        this.P.car.x = G.lerp(this.startCarX, this.targetCarX, e);
+        this.P.car.wheelA += 8 * dt;
+        if (Math.random() < 0.4) {
+          this.P.parts.add({ x: this.P.car.x, y: this.P.car.y - 6, vx: G.rnd(-80, 80), vy: G.rnd(-130, -40), g: 450, life: 0.5, size: G.rnd(5, 9), color: '#d9a441' });
+        }
+        if (e >= 1) {
+          this.blocks = false;
+          G.audio.tada();
+          this.P.parts.burst(this.P.car.x, this.P.car.y - 60, 20, { shape: 'star', colors: ['#ffd23f', '#fff', '#4cc93f'], speed: 280, size: 10, g: 180 });
+          this.P.prompt(this.selfSolved ? 'SUPER CLEVER!' : 'RESCUED!', this.selfSolved ? 'star' : null,
+            this.praiseText('Great winching' + G.commaName() + '! Safe and clear!'));
+          this.finish(this.selfSolved ? 20 : 15);
+        }
+      }
+    }
+    drawGround(ctx) {
+      // Bubbling golden quicksand pit across the track
+      G.fillRR(ctx, this.x, RT() + 6, this.width, RB() - RT() - 12, 26, '#d9a441');
+      G.fillRR(ctx, this.x + 18, RT() + 24, this.width - 36, RB() - RT() - 48, 20, '#bd892c');
+      for (let i = 0; i < 6; i++) {
+        const bx = this.x + 36 + i * 36, by = RT() + 50 + (i % 3) * 52;
+        const p = (G.time * 1.1 + i * 0.3) % 1;
+        G.circ(ctx, bx, by - p * 8, 5 + p * 8, null, 'rgba(255,244,185,' + (0.75 * (1 - p)) + ')', 2.5);
+      }
+    }
+    drawBack(ctx) {
+      // Sturdy Acacia winch anchor tree!
+      const x = this.tx, y = this.ty;
+      G.fillRR(ctx, x - 11, y - 92, 22, 102, 5, '#7a4a22', OUT, 2);
+      G.ell(ctx, x, y - 102, 62, 20, '#5c913b');
+      if (this.active && !this.hooked) {
+        const pul = 1 + Math.sin(G.time * 6) * 0.14;
+        G.circ(ctx, x, y - 28, 24 * pul, 'rgba(255,210,63,0.35)', '#ffd23f', 4);
+      }
+    }
+    drawFront(ctx) {
+      if (!this.hook || this.done) return;
+      const fp = this.P.carPoint(this.P.geo.front + 6, -20);
+      G.line(ctx, fp.x, fp.y, this.hook.x, this.hook.y, '#4a4f58', 5);
+      G.line(ctx, fp.x, fp.y, this.hook.x, this.hook.y, '#c5ccd6', 2.5);
+      lift(ctx, this.hook, () => {
+        G.circ(ctx, 0, 0, 18, '#cfd8e3', OUT, 3);
+        G.circ(ctx, 0, 0, 8, '#ff8c1a');
+      });
+    }
+    hint() {
+      if (this.hooked || !this.hook) return null;
+      return { type: 'drag', from: this.hook, to: { x: this.tx, y: this.ty - 28 } };
+    }
+  }
+
   G.EVENTS = {
     safety: Safety, friend: Friend, dropfriend: DropFriend, tool: Tool, block: Block,
     planks: Planks, raft: Raft, drawbridge: DrawBridge, tyres: TyreStack, litter: Litter, sheep: Sheep,
     lights: Lights, crossing: Crossing, tunnel: Tunnel, fuel: Fuel, wash: Wash, flat: Flat,
-    ramp: Ramp, treasure: Treasure, turnaround: Turnaround, finish: Finish
+    ramp: Ramp, treasure: Treasure, turnaround: Turnaround, finish: Finish, ring: BoostRing, winch: Winch
   };
 })();

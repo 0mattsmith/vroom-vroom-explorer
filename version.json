@@ -1,8 +1,8 @@
 {
-  "version": "2.1.0",
-  "build": 210,
-  "apkVersionCode": 3,
-  "notes": "Offline UK Neural Voice Pack (500+ names + phonetic spelling matching) & 6 Superhero-Inspired Vehicle Skins!",
+  "version": "3.0.0",
+  "build": 300,
+  "apkVersionCode": 4,
+  "notes": "Sky Clouds & Aircraft, Outer Space & Rockets/UFOs, BMX Dunes with Air-Time Loot, Jurassic Jungle Dinosaurs & African Safari with 4x4 Winch Rescue!",
   "baseUrl": "https://0mattsmith.github.io/vroom-vroom-explorer",
   "apkUrl": "https://github.com/0mattsmith/vroom-vroom-explorer/releases/latest/download/VroomVroomExplorer-KindleFire.apk",
   "winUrl": "https://github.com/0mattsmith/vroom-vroom-explorer/releases/latest/download/VroomVroomExplorer-Windows.exe",

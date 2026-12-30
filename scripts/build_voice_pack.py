@@ -29,8 +29,10 @@ def norm_key(s):
 
 # ---------------- 1. All Game Phrases & Stitchable Segments ----------------
 VEHICLES_LOWER = [
-    "car", "jeep", "tractor", "dirt bike", "road bike", "quad", "atv", "monster truck",
-    "raft", "rowing boat", "canoe", "kayak", "jet ski", "speedboat", "submarine"
+    "car", "jeep", "tractor", "bmx", "dirt bike", "road bike", "quad", "atv", "off-road 4x4", "monster truck",
+    "raft", "rowing boat", "canoe", "kayak", "jet ski", "speedboat", "submarine",
+    "biplane", "prop plane", "helicopter", "supersonic jet",
+    "rocket ship", "space shuttle", "alien ufo", "star cruiser"
 ]
 
 PHRASES = [
@@ -50,6 +52,7 @@ PHRASES = [
     # Safety & Start
     "Let's put your lifejacket on first", "so you stay safe on the water!",
     "Let's put your helmet on first", "Drag the helmet onto your head.",
+    "Let's put your space helmet on first",
     "Let's put your seatbelt on first", "Give the driver a tap.",
     "Click! Your seatbelt is on, nice and safe!",
     "Lifejacket on, nice and safe!", "Lifejacket on, nice and safe",
@@ -95,6 +98,7 @@ PHRASES = [
     "Five tyres, all neat and tidy!",
     "Oh dear,", "Oh dear!", "there's rubbish in the water!",
     "Let's pop it into the recycling net to keep the sea clean!",
+    "there's space junk floating around!", "Let's pop it into the recycling satellite!",
     "Oh dear, there's rubbish on the way! Let's pop it all into the bin.",
     "All clean! The sea creatures say thank you!", "All clean! The sea creatures say thank you",
     "All clean and tidy! Thank you for helping!", "All clean and tidy! Thank you for helping",
@@ -108,6 +112,8 @@ PHRASES = [
     "Let's wait for the penguins to cross.", "Let's wait for the crabs to cross.",
     "Let's wait for the dolphins to swim across.", "Let's wait for the sea turtles to swim across.",
     "Let's wait for the octopuses to swim across.", "Let's wait for the little fish to swim across.",
+    "Let's wait for the dinosaurs to cross.", "Let's wait for the safari animals to cross.",
+    "Let's wait for the birds to fly across.", "Let's wait for the friendly aliens to float across.",
     "All across! Bye bye! Off we go!",
     # Tunnel, Fuel, Wash, Flat, Ramp, Treasure, Turnaround
     "Ooh, it's dark inside the tunnel", "Tap the lightbulb to switch your lights on.",
@@ -120,6 +126,12 @@ PHRASES = [
     "Oh no,", "we've got a flat tyre! Drag the spare wheel over to fix it.",
     "All fixed!", "the new wheel is on!",
     "Wheee!", "Big jump!", "Big jump", "Up in the air!",
+    "Awesome air time!", "Awesome air time",
+    "Zoom! Super space flying!", "Wheee! Rainbow boost ring!",
+    "Uh-oh", "bubbling quicksand! Drag the silver winch hook onto the tree to pull us out!",
+    "Pull, pull, pull! Right out of the quicksand!",
+    "Great winching", "Safe and clear!",
+    "needs new tyres for the boulders!", "needs new tyres for the quicksand!",
     "Ooh, look", "A sunken treasure chest! Drag the golden key over to unlock it!",
     "Try the golden key!", "Treasure! Look at all that shiny gold!", "Treasure! Look at all that shiny gold",
     "Halfway there", "Time to turn around and head back the other way!",
@@ -135,7 +147,7 @@ PHRASES = [
     "Not those. Try the snowflake tyres!", "Not those. Try the mud tyres!", "Bigger! Try the big tyres!",
     "Now we need bigger ones! Tap the big tyres.", "off we go!",
     # Garage & Upgrades
-    "Cars, bikes and trucks!", "Boats and submarine!", "Colours!", "Hero skins!", "Tyres!",
+    "Cars, bikes and trucks!", "Boats and submarine!", "Planes and rockets!", "Colours!", "Hero skins!", "Tyres!",
     "Engines! Upgrade to go faster!", "Horns! Beep beep!",
     "Awesome look!", "Super cool!", "Plain paint!",
     "Road tyres! Smooth for the road.", "Snow tyres! They grip the snow and ice.",
@@ -144,14 +156,17 @@ PHRASES = [
     "Engine one.", "Engine two! Faster!", "Engine three! Super fast!",
     "Red!", "Blue!", "Green!", "Yellow!", "Orange!", "Purple!", "Pink!", "White!", "Black!",
     # Level names
-    "Town!", "Farm!", "Forest!", "Mud!", "Dirt Track!", "Monster Hills!",
-    "Snow!", "Building Site!", "Beach!", "Boat Bay!", "Under the Sea!",
+    "Town!", "Farm!", "Forest!", "Mud!", "Dirt Track!", "BMX Dunes!", "Monster Hills!",
+    "Snow!", "Jurassic!", "Safari!", "Building Site!", "Beach!", "Boat Bay!", "Under the Sea!",
+    "Sky Clouds!", "Outer Space!",
     # Obstacles
     "Cone!", "Traffic cone!", "Stop sign!", "Give way sign!", "Speed sign!", "Barrel!", "Box!", "Crate!",
     "Hay bale!", "Pumpkin!", "Milk churn!", "Mushroom!", "Log!", "Pine cone!", "Old tyre!",
     "Snowman!", "Present!", "Ice block!", "Sandcastle!", "Beach ball!", "Bucket!",
     "Road works sign!", "Bricks!", "Buoy!", "Floating log!", "Rubber duck!", "Life ring!",
     "Coral!", "Giant clam!", "Seaweed!",
+    "Dino egg!", "Jungle fern!", "Amber stone!", "Savannah bush!", "Bongo drum!",
+    "Fluffy cloud!", "Balloon!", "Space rock!", "Shooting star!",
     # Vehicle facts
     "Car! It has four wheels and a cosy cabin.",
     "Jeep! Strong and sturdy for bumpy off-road tracks.",
@@ -168,7 +183,27 @@ PHRASES = [
     "Jet ski! An engine shoots a jet of water out the back to zoom across the waves!",
     "Speedboat! A powerful outboard engine spins the propeller underneath!",
     "Submarine! It dives deep under the sea with a periscope and a spinning propeller!",
+    "B M X bike! Lightweight stunt bike with trick pegs for huge jumps. Helmet on!",
+    "Four by four crawler! High suspension, roof lights, and a front winch for climbing rocks and deep mud!",
+    "Biplane! Two stacked wings and a spinning propeller at the front. Pilot helmet on!",
+    "Propeller plane! Smooth single wings and a fast nose propeller to zoom through the clouds!",
+    "Helicopter! Giant spinning rotor blades lift it straight up into the sky!",
+    "Supersonic jet! Swept wings and a roaring jet engine for super speedy flying!",
+    "Rocket ship! Blasts off into outer space with fiery boosters! Space helmet on!",
+    "Space shuttle! Flies like a rocket in space and glides home like an aeroplane!",
+    "Flying saucer U F O! Glowing rainbow lights zoom smoothly around the stars!",
+    "Star cruiser! Twin glowing star boosters for exploring the whole galaxy!",
     # Vehicle parts
+    "Trick pegs! For awesome stunt jumps!", "Pedals! Push them fast to jump high!",
+    "Winch! It pulls you out of mud and quicksand!", "Snorkel! Helps the engine breathe in shallow rivers!",
+    "Roof lights!", "Wings! They lift the plane up into the sky!",
+    "Propeller! It spins super fast to pull the plane forward!", "Tail fin! It helps the plane steer straight!",
+    "Rotor blades! They spin fast to lift straight up!", "Tail rotor! It keeps the helicopter steady!",
+    "Landing skids! For gentle touchdowns!", "Jet engine! Roaring power for supersonic speed!",
+    "Swept wings! Built for super fast flying!", "Rocket boosters! Blast off into outer space!",
+    "Nose cone! Pointy for zooming through the sky!", "Tail fins!",
+    "Glass dome! Great view of all the stars!", "Rainbow lights! Glowing all around the saucer!",
+    "Hover beam! Makes the saucer float smoothly!",
     "Wheel", "Headlight", "Window", "Door", "Bonnet. The engine is under here!",
     "Exhaust pipe", "Boot", "Mirror", "Roof", "Spare wheel", "Roll bar. It keeps you safe!",
     "Windscreen", "Trailer", "Cab", "Engine", "Handlebars", "Seat", "Fuel tank",

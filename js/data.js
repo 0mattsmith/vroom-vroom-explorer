@@ -17,6 +17,10 @@
                  fact: 'Quad bike! Four chunky wheels and handlebars. Helmet on!' },
     atv:       { id: 'atv', kind: 'land', name: 'ATV', price: 200, helmet: true, seats: 1, wheels: 4, speed: 1.1, color: '#ffc914', pitch: 1.1,
                  fact: 'A T V! All-terrain vehicle — built to go almost anywhere! Helmet on!' },
+    bmx:       { id: 'bmx', kind: 'land', name: 'BMX', price: 40, helmet: true, seats: 1, wheels: 2, speed: 1.2, color: '#17bebb', pitch: 1.55,
+                 fact: 'B M X bike! Lightweight stunt bike with trick pegs for huge jumps. Helmet on!' },
+    crawler:   { id: 'crawler', kind: 'land', name: 'Off-Road 4x4', price: 180, helmet: false, seats: 3, wheels: 4, speed: 1.06, color: '#ff8c1a', pitch: 0.78,
+                 fact: 'Four by four crawler! High suspension, roof lights, and a front winch for climbing rocks and deep mud!' },
     monster:   { id: 'monster', kind: 'land', name: 'Monster Truck', price: 300, helmet: false, seats: 2, wheels: 4, speed: 1.08, color: '#8e44ad', pitch: 0.72,
                  fact: 'Monster truck! Giant bouncy wheels for climbing big hills and ramps!' },
     raft:      { id: 'raft', kind: 'water', name: 'Raft', price: 0, helmet: true, lifejacket: true, seats: 2, wheels: 0, speed: 0.92, color: '#ff8c1a', pitch: 0.85,
@@ -32,11 +36,28 @@
     speedboat: { id: 'speedboat', kind: 'water', name: 'Speedboat', price: 230, helmet: true, lifejacket: true, seats: 2, wheels: 0, speed: 1.34, color: '#e63946', pitch: 1.2,
                  fact: 'Speedboat! A powerful outboard engine spins the propeller underneath!' },
     submarine: { id: 'submarine', kind: 'sub', name: 'Submarine', price: 0, helmet: false, seats: 2, wheels: 0, speed: 1.05, color: '#ffc914', pitch: 0.8,
-                 fact: 'Submarine! It dives deep under the sea with a periscope and a spinning propeller!' }
+                 fact: 'Submarine! It dives deep under the sea with a periscope and a spinning propeller!' },
+    biplane:   { id: 'biplane', kind: 'air', name: 'Biplane', price: 0, helmet: true, seats: 2, wheels: 0, speed: 1.02, color: '#e63946', pitch: 1.15,
+                 fact: 'Biplane! Two stacked wings and a spinning propeller at the front. Pilot helmet on!' },
+    propplane: { id: 'propplane', kind: 'air', name: 'Prop Plane', price: 90, helmet: false, seats: 2, wheels: 0, speed: 1.14, color: '#2f80ed', pitch: 1.05,
+                 fact: 'Propeller plane! Smooth single wings and a fast nose propeller to zoom through the clouds!' },
+    helicopter:{ id: 'helicopter', kind: 'air', name: 'Helicopter', price: 150, helmet: false, seats: 2, wheels: 0, speed: 1.16, color: '#2fb34a', pitch: 0.9,
+                 fact: 'Helicopter! Giant spinning rotor blades lift it straight up into the sky!' },
+    jet:       { id: 'jet', kind: 'air', name: 'Supersonic Jet', price: 250, helmet: true, seats: 1, wheels: 0, speed: 1.38, color: '#ffd23f', pitch: 1.5,
+                 fact: 'Supersonic jet! Swept wings and a roaring jet engine for super speedy flying!' },
+    rocket:    { id: 'rocket', kind: 'space', name: 'Rocket Ship', price: 0, helmet: true, astronaut: true, seats: 2, wheels: 0, speed: 1.08, color: '#e63946', pitch: 0.95,
+                 fact: 'Rocket ship! Blasts off into outer space with fiery boosters! Space helmet on!' },
+    shuttle:   { id: 'shuttle', kind: 'space', name: 'Space Shuttle', price: 110, helmet: true, astronaut: true, seats: 2, wheels: 0, speed: 1.18, color: '#f2f2f2', pitch: 0.88,
+                 fact: 'Space shuttle! Flies like a rocket in space and glides home like an aeroplane!' },
+    ufo:       { id: 'ufo', kind: 'space', name: 'Alien UFO', price: 180, helmet: false, seats: 2, wheels: 0, speed: 1.24, color: '#2ec4b6', pitch: 1.3,
+                 fact: 'Flying saucer U F O! Glowing rainbow lights zoom smoothly around the stars!' },
+    starfighter:{ id: 'starfighter', kind: 'space', name: 'Star Cruiser', price: 280, helmet: true, astronaut: true, seats: 2, wheels: 0, speed: 1.36, color: '#8e44ad', pitch: 1.25,
+                 fact: 'Star cruiser! Twin glowing star boosters for exploring the whole galaxy!' }
   };
-  G.LAND_ORDER = ['car', 'jeep', 'tractor', 'dirtbike', 'roadbike', 'quad', 'atv', 'monster'];
+  G.LAND_ORDER = ['car', 'jeep', 'tractor', 'bmx', 'dirtbike', 'roadbike', 'quad', 'atv', 'crawler', 'monster'];
   G.WATER_ORDER = ['raft', 'rowboat', 'canoe', 'kayak', 'jetski', 'speedboat', 'submarine'];
-  G.VEHICLE_ORDER = G.LAND_ORDER.concat(G.WATER_ORDER);
+  G.AIR_ORDER = ['biplane', 'propplane', 'helicopter', 'jet', 'rocket', 'shuttle', 'ufo', 'starfighter'];
+  G.VEHICLE_ORDER = G.LAND_ORDER.concat(G.WATER_ORDER, G.AIR_ORDER);
 
   G.COLOURS = [
     { id: 'red', name: 'Red', c: '#e63946', price: 0 },
@@ -88,14 +109,19 @@
 
   // What each ground type needs
   G.TERRAIN = {
-    road:    { name: 'Road', need: null },
-    dirt:    { name: 'Dirt', need: null },
-    snow:    { name: 'Snow', need: { type: 'snow' } },
-    mud:     { name: 'Mud', need: { type: 'mud' } },
-    deepmud: { name: 'Deep mud', need: { type: 'mud', size: 2 } },
-    sand:    { name: 'Sand', need: { size: 2 } },
-    water:   { name: 'Water', need: null },
-    seabed:  { name: 'Ocean floor', need: null }
+    road:      { name: 'Road', need: null },
+    dirt:      { name: 'Dirt', need: null },
+    snow:      { name: 'Snow', need: { type: 'snow' } },
+    mud:       { name: 'Mud', need: { type: 'mud' } },
+    deepmud:   { name: 'Deep mud', need: { type: 'mud', size: 2 } },
+    sand:      { name: 'Sand', need: { size: 2 } },
+    ford:      { name: 'Shallow river', need: null },
+    rocks:     { name: 'Boulders', need: { size: 2 } },
+    quicksand: { name: 'Quicksand', need: { type: 'mud', size: 2 } },
+    water:     { name: 'Water', need: null },
+    seabed:    { name: 'Ocean floor', need: null },
+    sky:       { name: 'Sky', need: null },
+    space:     { name: 'Outer space', need: null }
   };
 
   // Character customisation palettes (used for both Driver and all 6 Friends)
@@ -134,7 +160,7 @@
   G.DEFAULT_FRIENDS = ['Sam', 'Mia', 'Leo', 'Zoe', 'Max', 'Ava'];
   G.PLAYER_LOOK = Object.assign({}, G.DEFAULT_PLAYER_LOOK);
 
-  // ---- Scenes (11 flowing levels in an endless loop, with randomized variety each play!) ----
+  // ---- Scenes (16 flowing levels in an endless Land -> Sea -> Sky -> Space loop!) ----
   G.SCENES = [
     { id: 'town', name: 'Town', bg: 'town', mode: 'land', terrain: 'road', reward: 45,
       obstacles: ['cone', 'stopSign', 'giveWay', 'speedSign', 'barrel', 'box'] },
@@ -144,12 +170,18 @@
       obstacles: ['mushroom', 'log', 'cone', 'crate', 'pinecone'] },
     { id: 'mud', name: 'Mud', bg: 'mud', mode: 'land', terrain: 'dirt', reward: 60,
       obstacles: ['barrel', 'cone', 'crate', 'tyre'] },
-    { id: 'dirttrack', name: 'Dirt Track', bg: 'dirttrack', mode: 'land', prefVeh: 'dirtbike', speedMul: 1.22, terrain: 'dirt', reward: 65,
+    { id: 'dirttrack', name: 'Dirt Track', bg: 'dirttrack', mode: 'land', prefVeh: 'dirtbike', speedMul: 1.24, terrain: 'dirt', reward: 65,
       obstacles: ['cone', 'tyre', 'barrel', 'log'] },
-    { id: 'monsterhills', name: 'Monster Hills', bg: 'monsterhills', mode: 'land', prefVeh: 'monster', speedMul: 1.12, terrain: 'dirt', reward: 70,
+    { id: 'bmx', name: 'BMX Dunes', bg: 'bmx', mode: 'land', prefVeh: 'bmx', speedMul: 1.26, terrain: 'dirt', reward: 65,
+      obstacles: ['cone', 'tyre', 'barrel', 'beachball'] },
+    { id: 'monsterhills', name: 'Monster Hills', bg: 'monsterhills', mode: 'land', prefVeh: 'monster', speedMul: 1.14, terrain: 'dirt', reward: 70,
       obstacles: ['barrel', 'tyre', 'crate', 'cone'] },
     { id: 'snow', name: 'Snow', bg: 'snow', mode: 'land', terrain: 'road', reward: 65,
       obstacles: ['snowman', 'present', 'ice', 'cone'] },
+    { id: 'jurassic', name: 'Jurassic', bg: 'jurassic', mode: 'land', prefVeh: 'crawler', anyOffroad: true, terrain: 'dirt', reward: 75,
+      obstacles: ['dinoegg', 'fern', 'amber', 'log'] },
+    { id: 'safari', name: 'Safari', bg: 'safari', mode: 'land', prefVeh: 'jeep', anyOffroad: true, terrain: 'dirt', reward: 75,
+      obstacles: ['acacia', 'drum', 'crate', 'barrel'] },
     { id: 'site', name: 'Building Site', bg: 'site', mode: 'land', terrain: 'road', reward: 65,
       obstacles: ['cone', 'barrel', 'roadworks', 'bricks', 'crate'] },
     { id: 'beach', name: 'Beach', bg: 'beach', mode: 'land', terrain: 'road', reward: 65,
@@ -157,7 +189,11 @@
     { id: 'river', name: 'Boat Bay', bg: 'river', mode: 'water', terrain: 'water', reward: 70,
       obstacles: ['buoy', 'driftwood', 'rubberduck', 'lifering'] },
     { id: 'undersea', name: 'Under the Sea', bg: 'undersea', mode: 'sub', terrain: 'seabed', reward: 75,
-      obstacles: ['coral', 'clam', 'seaweed'] }
+      obstacles: ['coral', 'clam', 'seaweed'] },
+    { id: 'sky', name: 'Sky Clouds', bg: 'sky', mode: 'air', terrain: 'sky', reward: 80,
+      obstacles: ['cloud', 'balloon'] },
+    { id: 'space', name: 'Outer Space', bg: 'space', mode: 'space', terrain: 'space', reward: 90,
+      obstacles: ['asteroid', 'starorb'] }
   ];
   G.sceneById = (id) => G.SCENES.find((s) => s.id === id);
 
@@ -203,9 +239,32 @@
         steps = [{ t: 'ramp' }, { t: 'ramp' }, { t: 'friend' }, p, { t: 'ramp', big: true }];
         break;
       }
+      case 'bmx': {
+        const p = G.pick([{ t: 'tyres' }, { t: 'litter' }, { t: 'planks' }]);
+        steps = [{ t: 'ramp' }, { t: 'ramp', big: true }, { t: 'friend' }, p, { t: 'ramp', big: true }];
+        break;
+      }
       case 'monsterhills': {
         const p = G.pick([{ t: 'drawbridge' }, { t: 'tyres' }, [{ t: 'tool', tool: 'axe' }, { t: 'block', kind: 'tree' }]]);
         steps = [{ t: 'ramp', big: true }, [{ t: 'tool', tool: 'hammer' }, { t: 'block', kind: 'rock' }], { t: 'friend' }, { t: 'ramp', big: true }, p];
+        break;
+      }
+      case 'jurassic': {
+        const p = G.pick([[{ t: 'tool', tool: 'axe' }, { t: 'block', kind: 'tree' }], [{ t: 'tool', tool: 'hammer' }, { t: 'block', kind: 'rock' }]]);
+        steps = [{ t: 'crossing', animal: 'dinos' }, { t: 'terrain', terrain: 'ford' }, { t: 'friend' }, { t: 'terrain', terrain: 'rocks' }, p, { t: 'terrain', terrain: 'dirt' }, { t: 'ramp' }];
+        break;
+      }
+      case 'safari': {
+        const p = G.pick([{ t: 'crossing', animal: 'elephants' }, { t: 'wash' }, { t: 'litter' }]);
+        steps = [{ t: 'crossing', animal: 'safari' }, { t: 'terrain', terrain: 'ford' }, { t: 'friend' }, { t: 'terrain', terrain: 'sand' }, { t: 'winch' }, { t: 'terrain', terrain: 'rocks' }, p];
+        break;
+      }
+      case 'sky': {
+        steps = [{ t: 'ring' }, { t: 'crossing', animal: 'birds' }, { t: 'friend' }, { t: 'ring' }, { t: 'ring' }];
+        break;
+      }
+      case 'space': {
+        steps = [{ t: 'ring' }, { t: 'crossing', animal: 'aliens' }, { t: 'friend' }, { t: 'litter' }, { t: 'ring' }];
         break;
       }
       case 'snow': {
@@ -258,8 +317,23 @@
       case 'dirttrack':
         pool = [{ t: 'ramp', big: true }, { t: 'ramp' }, { t: 'ramp' }];
         break;
+      case 'bmx':
+        pool = [{ t: 'ramp', big: true }, { t: 'ramp' }, { t: 'ramp', big: true }];
+        break;
       case 'monsterhills':
         pool = [{ t: 'ramp', big: true }, G.pick([[{ t: 'tool', tool: 'hammer' }, { t: 'block', kind: 'rock' }], { t: 'tyres' }]), { t: 'ramp', big: true }];
+        break;
+      case 'jurassic':
+        pool = [{ t: 'ramp' }, { t: 'crossing', animal: 'dinos' }];
+        break;
+      case 'safari':
+        pool = [{ t: 'crossing', animal: G.pick(['safari', 'elephants']) }, { t: 'wash' }];
+        break;
+      case 'sky':
+        pool = [{ t: 'ring' }, { t: 'crossing', animal: 'birds' }, { t: 'ring' }];
+        break;
+      case 'space':
+        pool = [{ t: 'ring' }, { t: 'crossing', animal: 'aliens' }, { t: 'ring' }];
         break;
       case 'snow':
         pool = [G.pick([{ t: 'crossing', animal: 'penguins' }, [{ t: 'tool', tool: 'shovel' }, { t: 'block', kind: 'snowpile' }]])];
@@ -297,10 +371,12 @@
   function defaults() {
     return {
       coins: 30,
-      owned: { car: true, raft: true, submarine: true },
+      owned: { car: true, raft: true, submarine: true, biplane: true, rocket: true },
       vehicle: 'car',
       landVehicle: 'car',
       waterVehicle: 'raft',
+      airVehicle: 'biplane',
+      spaceVehicle: 'rocket',
       colors: {},
       skins: {},
       coloursOwned: {},
@@ -341,9 +417,11 @@
     for (const k in d) if (s[k] === undefined) s[k] = d[k];
     for (const k in d.settings) if (s.settings[k] === undefined) s.settings[k] = d.settings[k];
     G.save = s;
-    s.owned.car = true; s.owned.raft = true; s.owned.submarine = true;
+    s.owned.car = true; s.owned.raft = true; s.owned.submarine = true; s.owned.biplane = true; s.owned.rocket = true;
     if (!s.landVehicle || !G.VEHICLES[s.landVehicle] || G.VEHICLES[s.landVehicle].kind !== 'land') s.landVehicle = 'car';
     if (!s.waterVehicle || !G.VEHICLES[s.waterVehicle] || G.VEHICLES[s.waterVehicle].kind !== 'water') s.waterVehicle = 'raft';
+    if (!s.airVehicle || !G.VEHICLES[s.airVehicle] || G.VEHICLES[s.airVehicle].kind !== 'air') s.airVehicle = 'biplane';
+    if (!s.spaceVehicle || !G.VEHICLES[s.spaceVehicle] || G.VEHICLES[s.spaceVehicle].kind !== 'space') s.spaceVehicle = 'rocket';
     G.syncLooksFromSave();
   };
   G.persist = function () {
@@ -574,8 +652,8 @@
     });
   };
 
-  G.GAME_VERSION = '2.1.0';
-  G.GAME_BUILD = 210;
+  G.GAME_VERSION = '3.0.0';
+  G.GAME_BUILD = 300;
   G.UPDATE_URL = 'https://0mattsmith.github.io/vroom-vroom-explorer/version.json';
 
   G.onUpdateStatus = function (msg, isLink, linkUrl) {

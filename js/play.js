@@ -2,14 +2,19 @@
 (function () {
   'use strict';
   const P = G.Play = {};
-  const BIKE_LIKE = ['dirtbike', 'roadbike', 'quad', 'jetski'];
+  const BIKE_LIKE = ['bmx', 'dirtbike', 'roadbike', 'quad', 'jetski'];
 
   P.pickVehicleForScene = function (def) {
     if (G.DEBUG && G.DEBUG.get('veh') && G.VEHICLES[G.DEBUG.get('veh')]) return G.DEBUG.get('veh');
     const cur = G.VEHICLES[G.save.vehicle];
     if (def.mode === 'water') return (cur && cur.kind === 'water') ? G.save.vehicle : (G.save.waterVehicle || 'raft');
     if (def.mode === 'sub') return 'submarine';
-    if (def.prefVeh && G.VEHICLES[def.prefVeh]) return def.prefVeh;
+    if (def.mode === 'air') return (cur && cur.kind === 'air') ? G.save.vehicle : (G.save.airVehicle || 'biplane');
+    if (def.mode === 'space') return (cur && cur.kind === 'space') ? G.save.vehicle : (G.save.spaceVehicle || 'rocket');
+    if (def.prefVeh && G.VEHICLES[def.prefVeh]) {
+      if (def.anyOffroad && cur && (cur.id === 'jeep' || cur.id === 'crawler' || cur.id === 'monster' || cur.id === 'atv')) return cur.id;
+      return def.prefVeh;
+    }
     return (cur && cur.kind === 'land') ? G.save.vehicle : (G.save.landVehicle || 'car');
   };
 
@@ -19,6 +24,8 @@
     P.def = def; G.save.lastScene = def.id; G.persist();
     P.isWater = def.mode === 'water';
     P.isSub = def.mode === 'sub';
+    P.isAir = def.mode === 'air';
+    P.isSpace = def.mode === 'space';
     P.leg = 1;
     G.World.init(def.bg);
     P.vid = P.pickVehicleForScene(def);
@@ -27,7 +34,7 @@
       x: 300, y: 575, ty: 575, v: 0, wheelA: 0, helmet: false, belt: false, passengers: [], followers: [],
       lights: false, dirtSpots: [], flat: false, color: G.vehicleColour(P.vid), helmetColor: '#ffd23f',
       look: G.PLAYER_LOOK, stuckNeed: null, bounce: 0, forcedY: null,
-      facing: 1, flipScale: 1, tilt: 0, airZ: 0, vz: 0
+      facing: 1, flipScale: 1, tilt: 0, airZ: 0, vz: 0, prevSlope: 0
     };
     P.parts = new G.Particles(); P.uiParts = new G.Particles();
     P.tools = []; P.toolDrag = null; P.toolFly = [];
@@ -35,7 +42,7 @@
     P.level = { segments: [], gaps: [], events: [], bridgeEvents: [], obstacles: [] };
     P.promptObj = null; P.idle = 0; P.pit = null; P.finished = null;
     P.lightsNeeded = false; P.fuelShow = false; P.fuelLevel = 1; P.cruise = 0; P.shake = 0;
-    P.goHint = 0; P.nudgeT = 0; P.spinT = 0; P.dirtT = 0; P.wakeT = 0; P.stuckPrompted = false; P.coinSndT = 0; P.jumpSayT = 0;
+    P.goHint = 0; P.nudgeT = 0; P.spinT = 0; P.dirtT = 0; P.wakeT = 0; P.airTime = 0; P.airPeak = 0; P.stuckPrompted = false; P.coinSndT = 0; P.jumpSayT = 0;
     P.pcKey = null; P.pcKeyPid = null;
     P.build(def);
     P.camX = P.car.x - G.W * 0.3;
@@ -311,7 +318,7 @@
 
     // --- speed & jump physics ---
     const seg = P.segAt(car.x);
-    const tmul = { road: 1, dirt: 0.94, snow: 0.82, mud: 0.78, deepmud: 0.7, sand: 0.82, water: 1, seabed: 0.95 }[seg.terrain] || 1;
+    const tmul = { road: 1, dirt: 0.94, snow: 0.82, mud: 0.78, deepmud: 0.7, sand: 0.82, ford: 0.86, rocks: 0.76, quicksand: 0.72, water: 1, seabed: 0.95, sky: 1.15, space: 1.18 }[seg.terrain] || 1;
     const maxV = 290 * G.ENGINES[G.save.engine - 1].mul * veh.speed * tmul * (P.def.speedMul || 1);
     const target = (fDir > 0 ? maxV : fDir < 0 ? -maxV * 0.55 : 0) * face;
     if (car.airZ > 2 && fDir === 0) {
@@ -320,17 +327,49 @@
       const braking = target === 0 || (Math.sign(target) !== Math.sign(car.v) && Math.abs(car.v) > 1);
       car.v = G.approach(car.v, target, (braking ? 900 : 380) * dt);
     }
+    // Natural hill-crest launch on steep dunes & big hills (like Hill Climb / BMX dunes!)
+    const curSlope = G.World.slopeAt(car.x) * face;
+    if (!P.isAir && !P.isSpace && !P.isSub && car.airZ <= 2 && Math.abs(car.v) > 210 && G.World.bg && (G.World.bg.hills === 'dunes' || G.World.bg.hills === 'big')) {
+      if (car.prevSlope < -0.11 && curSlope > car.prevSlope + 0.045) {
+        car.vz = 290 + Math.min(240, Math.abs(car.v) * 0.56);
+        car.airZ = 8;
+        G.audio.jumpSnd();
+      }
+    }
+    car.prevSlope = curSlope;
+
     if (car.airZ > 0 || car.vz > 0) {
       car.airZ += car.vz * dt;
-      car.vz -= 1180 * dt;
+      car.vz -= 1140 * dt;
+      if (car.airZ > 20) {
+        P.airTime += dt;
+        P.airPeak = Math.max(P.airPeak, car.airZ);
+        if (Math.random() < 0.35) {
+          P.parts.add({ x: car.x - 10 * face, y: P.carGroundY() - car.airZ - 14, vx: G.rnd(-30, 30), vy: G.rnd(10, 40), g: 80, life: 0.45, size: 7, shape: 'star', color: '#ffd23f' });
+        }
+      }
       if (car.airZ <= 0) {
         car.airZ = 0;
+        if (P.airTime >= 0.42 && P.airPeak > 42) {
+          const bonus = Math.min(25, Math.max(3, Math.round(P.airTime * 10)));
+          P.addCoins(bonus, car.x, P.carGroundY() - 80);
+          P.parts.burst(car.x, P.carGroundY() - 30, 14, { shape: 'star', colors: ['#ffd23f', '#ff6fae', '#fff'], speed: 240, size: 9, g: 180 });
+          P.parts.add({ shape: 'text', text: 'AIR TIME +' + bonus + '!', x: car.x, y: P.carGroundY() - 105, vy: -55, g: 0, life: 1.5, size: 30, color: '#ffd23f', stroke: '#5a3fa0' });
+          if (bonus >= 8 && (!P.jumpSayT || G.time - P.jumpSayT > 4.5)) {
+            P.jumpSayT = G.time;
+            G.audio.tada();
+            G.say('Awesome air time' + G.commaName() + '!');
+          }
+        }
+        P.airTime = 0; P.airPeak = 0;
         if (car.vz < -200) {
           G.audio.thump();
           P.parts.burst(car.x, P.carGroundY(), 9, { colors: P.isWater ? ['#bfe6ff', '#fff'] : ['#e3b77a', '#fff'], speed: 180, size: 6 });
         }
         car.vz = 0;
       }
+    } else {
+      P.airTime = 0; P.airPeak = 0;
     }
     let nx = car.x + car.v * dt;
 
@@ -345,7 +384,7 @@
     const fx = nx + geo.front * 0.6 * face;
     const fseg = P.segAt(fx);
     let spinning = false;
-    if (!P.isWater && !P.isSub && !P.canDrive(fseg.terrain)) {
+    if (!P.isWater && !P.isSub && !P.isAir && !P.isSpace && !P.canDrive(fseg.terrain)) {
       if (face === 1) {
         const lim = fseg.x0 + 45 - geo.front * 0.6;
         if (nx > lim) { nx = Math.max(Math.min(car.x, nx), lim); if (car.v > 0) car.v = 0; if (fDir > 0) spinning = true; }
@@ -384,11 +423,11 @@
     const wantTilt = car.airZ > 2 ? G.clamp(-car.vz * 0.00042, -0.28, 0.22) : G.World.slopeAt(car.x) * face;
     car.tilt = G.lerp(car.tilt || 0, wantTilt, Math.min(1, dt * 10));
     const sp01 = Math.min(1, Math.abs(car.v) / 300);
-    const bump = { road: 0.4, dirt: 1.6, snow: 1, mud: 2.2, deepmud: 2.8, sand: 1.6, water: 0.8, seabed: 0.3 }[seg.terrain] || 0;
+    const bump = { road: 0.4, dirt: 1.6, snow: 1, mud: 2.2, deepmud: 2.8, sand: 1.6, ford: 1.2, rocks: 3.4, quicksand: 1.8, water: 0.8, seabed: 0.3, sky: 0.2, space: 0.2 }[seg.terrain] || 0;
     if (!car.flipScale || car.flipScale >= 0.99) {
       car.bounce = (Math.sin(car.x * 0.06) * bump + Math.sin(car.x * 0.17) * bump * 0.5) * sp01;
       if (P.isWater && car.airZ < 2) car.bounce += Math.sin(G.time * 2.8) * 2.5;
-      else if (P.isSub) car.bounce += Math.sin(G.time * 2.2) * 3.5;
+      else if (P.isSub || P.isAir || P.isSpace) car.bounce += Math.sin(G.time * 2.4) * 4.5;
     }
     const rearW = P.carPoint(geo.wheels.length ? geo.wheels[0].x : geo.back + 14, 0);
     if (spinning) {
@@ -397,9 +436,18 @@
       const col = G.World.TERR[fseg.terrain].base;
       for (let i = 0; i < 2; i++) P.parts.add({ x: rearW.x - 10 * face, y: P.carGroundY() - 6, vx: -face * G.rnd(80, 260), vy: G.rnd(-260, -100), g: 900, life: 0.6, size: G.rnd(4, 8), color: col });
       car.bounce += Math.sin(G.time * 40) * 1.5;
-    } else if (P.isWater && Math.abs(car.v) > 40 && car.airZ < 4) {
-      if (Math.random() < 0.7) {
-        P.parts.add({ x: car.x + geo.back * 0.9 * face, y: P.carGroundY() - 3, vx: -Math.sign(car.v) * G.rnd(45, 130), vy: G.rnd(-110, -30), g: 420, life: 0.45, size: G.rnd(4, 8), color: Math.random() > 0.4 ? '#ffffff' : '#bfe8ff' });
+    } else if ((P.isWater || seg.terrain === 'ford') && Math.abs(car.v) > 40 && car.airZ < 4) {
+      if (Math.random() < 0.78) {
+        const sx = seg.terrain === 'ford' ? rearW.x : (car.x + geo.back * 0.9 * face);
+        P.parts.add({ x: sx, y: P.carGroundY() - 3, vx: -Math.sign(car.v) * G.rnd(45, 145), vy: G.rnd(-135, -35), g: 450, life: 0.48, size: G.rnd(4, 9), color: Math.random() > 0.4 ? '#ffffff' : '#9ee2ff' });
+      }
+    } else if (P.isAir && Math.abs(car.v) > 30) {
+      if (Math.random() < 0.45) {
+        P.parts.add({ x: car.x + (geo.back - 6) * face, y: P.carGroundY() - 40 + G.rnd(-8, 8), vx: -Math.sign(car.v) * G.rnd(30, 80), vy: G.rnd(-10, 10), g: 0, life: 0.75, size: G.rnd(6, 12), color: 'rgba(255,255,255,0.75)', grow: 10 });
+      }
+    } else if (P.isSpace && Math.abs(car.v) > 20) {
+      if (Math.random() < 0.55) {
+        P.parts.add({ x: car.x + (geo.back - 8) * face, y: P.carGroundY() - 44 + G.rnd(-12, 12), vx: -Math.sign(car.v) * G.rnd(40, 110), vy: G.rnd(-20, 20), g: 0, life: 0.65, size: G.rnd(5, 9), shape: 'star', color: Math.random() > 0.5 ? '#ffd23f' : '#6cf4ff' });
       }
     } else if (P.isSub && Math.abs(car.v) > 20) {
       if (Math.random() < 0.45) {
@@ -736,11 +784,17 @@
       G.ell(ctx, 0, -6, 34, 11, '#ffc914');
       G.ell(ctx, 0, -9, 22, 6, '#e09f10');
       G.Art.kidHead(ctx, 0, -28, 12, f.look, {});
-    } else if (P.isSub) {
+    } else if (P.isSub || P.isSpace) {
       const bob = Math.sin(G.time * 2.5 + f.x * 0.02) * 4;
       ctx.translate(0, -24 + bob);
       G.circ(ctx, 0, 0, 22, 'rgba(185,245,255,0.35)', '#bfefff', 2.5);
       G.Art.kidHead(ctx, 0, 2, 12, f.look, {});
+    } else if (P.isAir) {
+      const bob = Math.sin(G.time * 2.8 + f.x * 0.02) * 4;
+      ctx.translate(0, -26 + bob);
+      G.circ(ctx, 0, -28, 18, '#ff6fae');
+      G.fillRR(ctx, -14, -4, 28, 18, 4, '#c88a48');
+      G.Art.kidHead(ctx, 0, -8, 11, f.look, {});
     } else {
       G.shadow(ctx, 0, 2, 34, 6);
       G.Art.wheel(ctx, -22, -14, 14, 'road', f.wheelA); G.Art.wheel(ctx, 22, -14, 14, 'road', f.wheelA);
@@ -873,7 +927,15 @@
     G.line(ctx, 0, 14, 0, -18, '#fff', 3);
     for (let i = 0; i < 3; i++) for (let j = 0; j < 2; j++) { ctx.fillStyle = (i + j) % 2 ? '#222' : '#fff'; ctx.fillRect(i * 6, -18 + j * 6, 6, 6); }
     ctx.restore();
-    G.Art.icon(ctx, P.isWater || P.isSub ? 'boat' : 'car', px + pw * prog, py - 4, 32, { color: P.car.color });
+    G.Art.icon(ctx, (P.isAir || P.isSpace) ? 'plane' : (P.isWater || P.isSub) ? 'boat' : 'car', px + pw * prog, py - 4, 32, { color: P.car.color });
+    // Live Air-Time bonus pill while soaring off dunes/ramps!
+    if (P.airTime >= 0.28 && P.car.airZ > 24 && !P.pit && !P.finished) {
+      const cs = P.carScreen();
+      const liveBonus = Math.min(25, Math.max(2, Math.round(P.airTime * 10)));
+      const ax = G.clamp(cs.x, 150, W - 150), ay = Math.max(125, cs.y - 120);
+      G.fillRR(ctx, ax - 92, ay - 22, 184, 44, 22, '#ffcf2e', '#ffffff', 3);
+      G.txt(ctx, 'AIR TIME +' + liveBonus + '!', ax, ay + 1, 22, '#6b3e00');
+    }
     // home
     // coins pill (top-right)
     const cw = 190, cx = W - cw - 18, cy = 22;

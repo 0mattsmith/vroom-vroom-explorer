@@ -139,6 +139,11 @@
   A.drawSnd = () => A.tone(G.rnd(700, 900), 0.04, { type: 'triangle', vol: 0.04 });
   A.jumpSnd = () => { A.tone(240, 0.42, { type: 'triangle', vol: 0.28, slide: 780 }); A.noise(0.28, { freq: 700, slide: 2600, vol: 0.16, q: 1.1 }); };
   A.dolphinSnd = () => { for (let i = 0; i < 3; i++) A.tone(1150 + i * 180, 0.09, { type: 'sine', vol: 0.14, slide: 1850 + i * 160, delay: i * 0.11 }); };
+  A.roar = () => { A.tone(145, 0.65, { type: 'sawtooth', vol: 0.14, slide: 85, filter: 480, vibrato: 14, vibDepth: 12 }); };
+  A.chirp = () => { A.tone(1600, 0.08, { type: 'sine', vol: 0.14, slide: 2300 }); A.tone(1900, 0.1, { type: 'sine', vol: 0.14, slide: 2600, delay: 0.11 }); };
+  A.alienSnd = () => { A.tone(720, 0.14, { type: 'sine', vol: 0.16, slide: 1240, vibrato: 22, vibDepth: 90 }); A.tone(1180, 0.18, { type: 'sine', vol: 0.14, slide: 680, delay: 0.14 }); };
+  A.ringSnd = () => { [587, 740, 880, 1175].forEach((f, i) => A.tone(f, 0.16, { type: 'triangle', vol: 0.2, delay: i * 0.06 })); };
+  A.winchSnd = () => { for (let i = 0; i < 6; i++) A.tone(220 + i * 25, 0.05, { type: 'square', vol: 0.08, delay: i * 0.07 }); };
 
   A.honk = function (kind) {
     if (kind === 'beep') {

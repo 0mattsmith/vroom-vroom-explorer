@@ -359,6 +359,20 @@
         ctx.beginPath(); ctx.moveTo(-48, 28); ctx.quadraticCurveTo(-24, 20, 0, 28); ctx.quadraticCurveTo(24, 36, 48, 28);
         ctx.strokeStyle = '#4fb3f6'; ctx.lineWidth = 7; ctx.stroke();
         break;
+      case 'plane':
+        // Bright cartoon aeroplane + little star for Air & Space garage tab!
+        G.poly(ctx, [-40, 2, -26, -22, -14, 2], '#e63946', OUT, 3);
+        G.ell(ctx, 4, 4, 40, 14, o.color || '#2f80ed', OUT, 3);
+        G.poly(ctx, [-8, 2, 16, -34, 28, -34, 14, 2], '#ffd23f', OUT, 3);
+        G.poly(ctx, [-6, 12, 12, 32, 22, 32, 14, 12], '#ffd23f', OUT, 3);
+        G.circ(ctx, 22, 2, 7, '#bfe6ff');
+        break;
+      case 'spacehelmet':
+        G.circ(ctx, 0, 2, 38, '#ffffff', '#cfd8e3', 5);
+        G.ell(ctx, 6, 2, 24, 20, '#3da8f0', '#2b2b38', 3);
+        G.ell(ctx, 0, -6, 10, 6, 'rgba(255,255,255,0.65)', null, 0, -0.4);
+        G.fillRR(ctx, -28, 30, 56, 12, 5, '#ff8c1a');
+        break;
       case 'fuel':
         G.fillRR(ctx, -26, -40, 44, 80, 8, '#e63946', OUT, 4);
         G.fillRR(ctx, -18, -30, 28, 20, 4, '#fff');
@@ -565,6 +579,49 @@
       ctx.strokeStyle = k === 0 ? '#2ec4b6' : '#25a87a'; ctx.lineWidth = 8; ctx.lineCap = 'round'; ctx.stroke();
     }
   });
+  def('dinoegg', 'Dino egg', 46, 56, (ctx) => {
+    G.ell(ctx, 0, -26, 21, 27, '#fff3d1', OUT, 2.5);
+    G.circ(ctx, -8, -32, 6, '#4cc93f'); G.circ(ctx, 9, -20, 5, '#4cc93f'); G.circ(ctx, 4, -40, 4, '#2fb34a');
+  });
+  def('fern', 'Jungle fern', 58, 52, (ctx) => {
+    for (let k = -2; k <= 2; k++) {
+      ctx.save(); ctx.translate(0, -4); ctx.rotate(k * 0.42);
+      G.ell(ctx, 0, -24, 9, 24, k % 2 ? '#3fa64a' : '#2d8a3e');
+      ctx.restore();
+    }
+  });
+  def('amber', 'Amber stone', 48, 48, (ctx) => {
+    G.poly(ctx, [-20, 0, -24, -26, -6, -46, 18, -38, 22, -10, 14, 0], '#ff9f1c', '#b5630a', 2.5);
+    G.ell(ctx, -6, -28, 7, 4, 'rgba(255,255,255,0.55)', null, 0, -0.5);
+  });
+  def('acacia', 'Savannah bush', 60, 46, (ctx) => {
+    G.circ(ctx, -16, -16, 16, '#6ca347'); G.circ(ctx, 16, -16, 16, '#6ca347'); G.circ(ctx, 0, -24, 20, '#7cb854');
+    G.circ(ctx, -8, -26, 4, '#ffd23f'); G.circ(ctx, 10, -18, 4, '#ff6b6b');
+  });
+  def('drum', 'Bongo drum', 46, 54, (ctx) => {
+    G.poly(ctx, [-18, -48, 18, -48, 13, 0, -13, 0], '#c87a38', OUT, 2.5);
+    G.ell(ctx, 0, -48, 18, 6, '#fff3d6', OUT, 2);
+    G.line(ctx, -15, -32, 15, -32, '#e63946', 4);
+    G.line(ctx, -14, -18, 14, -18, '#ffd23f', 4);
+  });
+  def('cloud', 'Fluffy cloud', 68, 44, (ctx) => {
+    G.ell(ctx, 0, -16, 30, 14, '#ffffff');
+    G.circ(ctx, -14, -22, 15, '#ffffff'); G.circ(ctx, 10, -26, 18, '#ffffff');
+    G.circ(ctx, -6, -20, 2.5, OUT); G.circ(ctx, 8, -20, 2.5, OUT);
+  });
+  def('balloon', 'Balloon', 44, 72, (ctx) => {
+    G.line(ctx, 0, -24, 0, 0, '#ffffff', 2.5);
+    G.ell(ctx, 0, -46, 20, 24, '#ff595e', OUT, 2.5);
+    G.ell(ctx, -6, -54, 6, 4, 'rgba(255,255,255,0.55)', null, 0, -0.5);
+  });
+  def('asteroid', 'Space rock', 54, 52, (ctx) => {
+    G.circ(ctx, 0, -26, 24, '#8d96a3', OUT, 2.5);
+    G.circ(ctx, -8, -32, 6, '#6b7480'); G.circ(ctx, 10, -20, 5, '#6b7480'); G.circ(ctx, -2, -14, 4, '#6b7480');
+  });
+  def('starorb', 'Shooting star', 54, 54, (ctx) => {
+    G.starPath(ctx, 0, -26, 26, 12, 5); ctx.fillStyle = '#ffd23f'; ctx.fill();
+    G.circ(ctx, -6, -28, 2.5, OUT); G.circ(ctx, 6, -28, 2.5, OUT);
+  });
 
   // ---------------- Animals ----------------
   // all drawn facing right at ground (0,0); t = animation clock; dir 1 right / -1 left
@@ -679,6 +736,111 @@
         G.ell(ctx, 0, -10, 18, 11, '#ffd23f');
         G.fillRR(ctx, -4, -20, 6, 20, 2, '#ff8c1a');
         G.circ(ctx, 10, -12, 3, '#fff'); G.circ(ctx, 11, -12, 1.6, OUT);
+        break;
+      }
+      case 'brachio': {
+        // Friendly long-neck Brachiosaurus!
+        G.line(ctx, -18, -22, -18 + leg, 0, '#4bb55e', 10); G.line(ctx, 16, -22, 16 - leg, 0, '#4bb55e', 10);
+        G.poly(ctx, [-26, -26, -54, -18, -22, -16], '#4bb55e');
+        G.ell(ctx, 0, -32, 32, 20, '#5cc96e', OUT, 2.5);
+        ctx.beginPath(); ctx.moveTo(18, -36); ctx.quadraticCurveTo(32, -74, 40, -96);
+        ctx.strokeStyle = '#5cc96e'; ctx.lineWidth = 14; ctx.lineCap = 'round'; ctx.stroke();
+        G.ell(ctx, 48, -98, 14, 9, '#5cc96e', OUT, 2);
+        G.circ(ctx, 52, -100, 2.5, OUT);
+        break;
+      }
+      case 'triceratops': {
+        G.line(ctx, -18, -18, -18 + leg, 0, '#2b9e8f', 9); G.line(ctx, 16, -18, 16 - leg, 0, '#2b9e8f', 9);
+        G.ell(ctx, -2, -28, 30, 18, '#36b5a5', OUT, 2.5);
+        G.circ(ctx, 26, -38, 17, '#289486', OUT, 2.5); // frill
+        G.ell(ctx, 34, -32, 16, 12, '#36b5a5', OUT, 2.5);
+        G.poly(ctx, [36, -42, 54, -50, 40, -36], '#fff4d6'); G.poly(ctx, [46, -34, 58, -38, 46, -28], '#fff4d6');
+        G.circ(ctx, 38, -36, 2.5, OUT);
+        break;
+      }
+      case 'stego': {
+        G.line(ctx, -16, -16, -16 + leg, 0, '#e07a24', 9); G.line(ctx, 14, -16, 14 - leg, 0, '#e07a24', 9);
+        for (let i = -2; i <= 2; i++) G.poly(ctx, [i * 11 - 6, -40, i * 11, -58 + Math.abs(i) * 4, i * 11 + 6, -40], '#ffd23f', OUT, 2);
+        G.ell(ctx, 0, -28, 30, 17, '#f29038', OUT, 2.5);
+        G.poly(ctx, [-26, -28, -50, -22, -24, -18], '#f29038');
+        G.ell(ctx, 34, -26, 12, 9, '#f29038', OUT, 2); G.circ(ctx, 38, -28, 2.2, OUT);
+        break;
+      }
+      case 'trex': {
+        // Cheeky friendly smiling Baby T-Rex!
+        G.line(ctx, -4, -18, -8 + leg, 0, '#3f9b38', 10); G.line(ctx, 8, -18, 12 - leg, 0, '#3f9b38', 10);
+        G.poly(ctx, [-14, -30, -48, -20, -12, -16], '#4fb846');
+        G.ell(ctx, 4, -34, 22, 18, '#4fb846', OUT, 2.5);
+        G.ell(ctx, 26, -54, 19, 14, '#4fb846', OUT, 2.5);
+        G.circ(ctx, 30, -58, 3, '#fff'); G.circ(ctx, 31, -58, 1.8, OUT);
+        G.line(ctx, 24, -46, 42, -46, '#fff', 3); // cheerful smile!
+        break;
+      }
+      case 'giraffe': {
+        G.line(ctx, -14, -24, -14 + leg, 0, '#f4b942', 6); G.line(ctx, 12, -24, 12 - leg, 0, '#f4b942', 6);
+        G.ell(ctx, 0, -34, 22, 13, '#f7c852', OUT, 2);
+        G.line(ctx, 14, -40, 26, -92, '#f7c852', 11);
+        G.ell(ctx, 32, -94, 12, 8, '#f7c852', OUT, 2);
+        G.line(ctx, 26, -100, 24, -110, '#8a5a2b', 3); G.line(ctx, 32, -100, 34, -110, '#8a5a2b', 3);
+        G.circ(ctx, -6, -34, 4, '#a86428'); G.circ(ctx, 6, -36, 3.5, '#a86428'); G.circ(ctx, 20, -64, 3.5, '#a86428');
+        G.circ(ctx, 36, -96, 2, OUT);
+        break;
+      }
+      case 'elephant': {
+        G.line(ctx, -18, -20, -18 + leg, 0, '#8d96a3', 11); G.line(ctx, 14, -20, 14 - leg, 0, '#8d96a3', 11);
+        G.ell(ctx, 0, -34, 32, 22, '#9aa3b0', OUT, 2.5);
+        G.circ(ctx, 28, -42, 16, '#9aa3b0', OUT, 2.5);
+        G.ell(ctx, 16, -42, 12, 16, '#7f8996', OUT, 2); // big floppy ear!
+        ctx.beginPath(); ctx.moveTo(42, -38); ctx.quadraticCurveTo(56, -26, 48, -14);
+        ctx.strokeStyle = '#9aa3b0'; ctx.lineWidth = 9; ctx.lineCap = 'round'; ctx.stroke();
+        G.circ(ctx, 34, -46, 2.5, OUT);
+        break;
+      }
+      case 'zebra': {
+        G.line(ctx, -16, -20, -16 + leg, 0, '#ffffff', 6); G.line(ctx, 14, -20, 14 - leg, 0, '#ffffff', 6);
+        G.ell(ctx, 0, -32, 26, 14, '#ffffff', OUT, 2.5);
+        for (let sx = -14; sx <= 14; sx += 7) G.line(ctx, sx, -44, sx - 2, -20, '#26262e', 3.5);
+        G.line(ctx, 16, -36, 26, -54, '#ffffff', 12);
+        G.ell(ctx, 32, -56, 12, 8, '#ffffff', OUT, 2);
+        G.circ(ctx, 36, -58, 2, OUT);
+        break;
+      }
+      case 'lion': {
+        G.line(ctx, -14, -18, -14 + leg, 0, '#e8a838', 7); G.line(ctx, 14, -18, 14 - leg, 0, '#e8a838', 7);
+        G.ell(ctx, 0, -28, 24, 14, '#f2b844', OUT, 2.5);
+        G.circ(ctx, 24, -36, 18, '#b85d19'); // fluffy mane!
+        G.circ(ctx, 26, -36, 12, '#f7c852');
+        G.circ(ctx, 29, -39, 2.2, OUT);
+        G.poly(ctx, [34, -34, 38, -32, 34, -30], '#6b3e1f');
+        break;
+      }
+      case 'rhino': {
+        G.line(ctx, -16, -18, -16 + leg, 0, '#7c8591', 10); G.line(ctx, 16, -18, 16 - leg, 0, '#7c8591', 10);
+        G.ell(ctx, 0, -30, 30, 18, '#8d96a3', OUT, 2.5);
+        G.ell(ctx, 30, -32, 16, 12, '#8d96a3', OUT, 2.5);
+        G.poly(ctx, [40, -38, 52, -52, 46, -32], '#e8e2d0', OUT, 2); // horn!
+        G.circ(ctx, 32, -36, 2.2, OUT);
+        break;
+      }
+      case 'bird': {
+        const flap = Math.sin(t * 14) * 14;
+        ctx.translate(0, -22 + Math.sin(t * 6) * 5);
+        G.ell(ctx, 0, 0, 18, 11, '#2f80ed');
+        G.poly(ctx, [-4, -4, -14, -22 + flap, 10, -6], '#56ccf2');
+        G.circ(ctx, 16, -4, 9, '#2f80ed');
+        G.poly(ctx, [23, -6, 33, -3, 23, 0], '#ffd23f');
+        G.circ(ctx, 19, -6, 2.2, '#fff'); G.circ(ctx, 20, -6, 1.2, OUT);
+        break;
+      }
+      case 'alien': {
+        const bob = Math.sin(t * 7) * 5;
+        ctx.translate(0, -14 + bob);
+        G.line(ctx, -6, -34, -10, -48, '#4cc93f', 3); G.circ(ctx, -10, -50, 4, '#ffd23f');
+        G.line(ctx, 6, -34, 10, -48, '#4cc93f', 3); G.circ(ctx, 10, -50, 4, '#ffd23f');
+        G.fillRR(ctx, -12, -20, 24, 22, 8, '#7b5cd6');
+        G.ell(ctx, 0, -28, 16, 13, '#5ae04a', OUT, 2);
+        G.circ(ctx, -6, -30, 4.5, '#fff'); G.circ(ctx, 0, -32, 4.5, '#fff'); G.circ(ctx, 6, -30, 4.5, '#fff');
+        G.circ(ctx, -6, -30, 2, OUT); G.circ(ctx, 0, -32, 2, OUT); G.circ(ctx, 6, -30, 2, OUT);
         break;
       }
     }
